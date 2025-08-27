@@ -1,0 +1,67 @@
+"""
+Конфигурация приложения Telefolio
+"""
+import os
+from typing import Optional
+
+
+# Загружаем переменные окружения из .env файла
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # python-dotenv не установлен, используем системные переменные
+
+
+class Settings:
+    """Настройки приложения"""
+    
+    def __init__(self):
+        # Telegram Bot
+        self.bot_token = os.getenv("BOT_TOKEN", "your_telegram_bot_token_here")
+        
+        # Database
+        self.database_url = os.getenv("DATABASE_URL", "postgresql://telefolio:password@localhost:5432/telefolio_db")
+        self.alembic_database_url = os.getenv("ALEMBIC_DATABASE_URL", "postgresql://telefolio:password@localhost:5432/telefolio_db")
+        
+        # Redis
+        self.redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+        
+        # API Settings
+        self.api_host = os.getenv("API_HOST", "0.0.0.0")
+        self.api_port = int(os.getenv("API_PORT", "8000"))
+        self.api_secret_key = os.getenv("API_SECRET_KEY", "your_secret_key_here_change_in_production")
+        
+        # Logging
+        self.log_level = os.getenv("LOG_LEVEL", "INFO")
+        
+        # Currency API Configuration
+        self.currency_api_key = os.getenv("CURRENCY_API_KEY")
+        
+        # Telegram Stars Provider Configuration
+        self.stars_reference_price = float(os.getenv("STARS_REFERENCE_PRICE", "1.0"))
+        
+        # Alert Configuration
+        self.alert_check_interval = int(os.getenv("ALERT_CHECK_INTERVAL", "300"))
+        
+        # Price Update Configuration
+        self.price_update_interval = int(os.getenv("PRICE_UPDATE_INTERVAL", "600"))
+        
+        # Report Configuration
+        self.report_export_path = os.getenv("REPORT_EXPORT_PATH", "./exports")
+        self.report_retention_days = int(os.getenv("REPORT_RETENTION_DAYS", "30"))
+        
+        # Development Configuration
+        self.debug = os.getenv("DEBUG", "true").lower() == "true"
+        self.environment = os.getenv("ENVIRONMENT", "development")
+        
+        # Legacy settings (для обратной совместимости)
+        self.secret_key = self.api_secret_key
+        self.ton_api_key = os.getenv("TON_API_KEY")
+        self.default_base_currency = "EUR"
+        self.default_fee_rate = 0.05  # 5%
+        self.price_cache_ttl = 900  # 15 минут
+        self.alert_cooldown = 3600  # 1 час
+
+
+settings = Settings()

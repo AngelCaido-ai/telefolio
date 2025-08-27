@@ -1,0 +1,226 @@
+"""
+Модели базы данных для Telefolio
+"""
+from sqlalchemy import (
+    Column, Integer, String, DateTime, Boolean, 
+    ForeignKey, Text, Enum as SQLEnum, Index
+)
+from sqlalchemy.types import Numeric
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from datetime import datetime
+from decimal import Decimal as PyDecimal
+import enum
+
+from .base import Base
+
+
+class AssetType(enum.Enum):
+    """Типы активов"""
+    GIFT = "GIFT"
+    STICKER = "STICKER"
+
+
+class AssetDomain(enum.Enum):
+    """Области активов"""
+    OFFCHAIN_STARS = "OFFCHAIN_STARS"
+    ONCHAIN_TON = "ONCHAIN_TON"
+
+
+class Currency(enum.Enum):
+    """Поддерживаемые валюты"""
+    STARS = "STARS"
+    TON = "TON"
+    EUR = "EUR"
+    USD = "USD"
+
+
+class AlertRuleType(enum.Enum):
+    """Типы правил алертов"""
+    PRICE_GT = "PRICE_GT"  # Цена больше
+    PRICE_LT = "PRICE_LT"  # Цена меньше
+    CHANGE_PCT_24H = "CHANGE_PCT_24H"  # Изменение за 24ч в %
+
+
+class User(Base):
+    """Модель пользователя"""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tg_id = Column(String, unique=True, index=True, nullable=False)
+    base_currency = Column(SQLEnum(Currency), default=Currency.EUR)
+    default_fee_rate = Column(Numeric(5, 4), default=PyDecimal('0.05'))  # 5%
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Настройки уведомлений
+    notifications_enabled = Column(Boolean, default=True)
+    
+    # Связи
+    positions = relationship("Position", back_populates="user", cascade="all, delete-orphan")
+    alerts = relationship("Alert", back_populates="user", cascade="all, delete-orphan")
+
+
+class Asset(Base):
+    """Модель актива (подарок/стикер)"""
+    __tablename__ = "assets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String, unique=True, index=True, nullable=False)
+    name = Column(String, nullable=False)
+    type = Column(SQLEnum(AssetType), nullable=False)
+    domain = Column(SQLEnum(AssetDomain), nullable=False)
+    
+    # Метаданные
+    series = Column(String)  # Серия/ивент
+    rarity = Column(String)  # Редкость
+    description = Column(Text)
+    
+    # Статусы
+    is_active = Column(Boolean, default=True)
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Связи
+    positions = relationship("Position", back_populates="asset")
+    price_history = relationship("PriceHistory", back_populates="asset")
+    alerts = relationship("Alert", back_populates="asset")
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_asset_type_domain', 'type', 'domain'),
+        Index('idx_asset_series_rarity', 'series', 'rarity'),
+    )
+
+
+class Position(Base):
+    """Модель позиции в портфеле"""
+    __tablename__ = "positions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    asset_id = Column(Integer, ForeignKey("assets.id"), nullable=False)
+    
+    # Количество и цена
+    qty = Column(Numeric(18, 8), nullable=False)
+    buy_price = Column(Numeric(18, 8), nullable=False)
+    buy_currency = Column(SQLEnum(Currency), default=Currency.STARS)
+    fee_rate = Column(Numeric(5, 4), nullable=False)
+    
+    # Даты
+    opened_at = Column(DateTime, default=func.now())
+    closed_at = Column(DateTime, nullable=True)
+    
+    # Метаданные
+    note = Column(Text)
+    is_closed = Column(Boolean, default=False)
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Связи
+    user = relationship("User", back_populates="positions")
+    asset = relationship("Asset", back_populates="positions")
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_position_user_asset', 'user_id', 'asset_id'),
+        Index('idx_position_opened_at', 'opened_at'),
+    )
+
+
+class PriceHistory(Base):
+    """История цен активов"""
+    __tablename__ = "price_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    asset_id = Column(Integer, ForeignKey("assets.id"), nullable=False)
+    
+    # Цена и валюта
+    price = Column(Numeric(18, 8), nullable=False)
+    currency = Column(SQLEnum(Currency), nullable=False)
+    
+    # Метаданные
+    source = Column(String, nullable=False)  # Источник данных
+    timestamp = Column(DateTime, default=func.now())
+    
+    # Связи
+    asset = relationship("Asset", back_populates="price_history")
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_price_asset_timestamp', 'asset_id', 'timestamp'),
+        Index('idx_price_timestamp', 'timestamp'),
+    )
+
+
+class FxRates(Base):
+    """Курсы валют"""
+    __tablename__ = "fx_rates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    base_currency = Column(SQLEnum(Currency), nullable=False)
+    quote_currency = Column(SQLEnum(Currency), nullable=False)
+    rate = Column(Numeric(18, 8), nullable=False)
+    timestamp = Column(DateTime, default=func.now())
+    source = Column(String, nullable=False)
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_fx_base_quote_timestamp', 'base_currency', 'quote_currency', 'timestamp'),
+    )
+
+
+class Alert(Base):
+    """Модель алерта"""
+    __tablename__ = "alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    asset_id = Column(Integer, ForeignKey("assets.id"), nullable=False)
+    
+    # Правило алерта
+    rule_type = Column(SQLEnum(AlertRuleType), nullable=False)
+    threshold = Column(Numeric(18, 8), nullable=False)
+    currency = Column(SQLEnum(Currency), nullable=False)
+    
+    # Статусы
+    is_active = Column(Boolean, default=True)
+    
+    # История срабатываний
+    last_triggered_at = Column(DateTime, nullable=True)
+    trigger_count = Column(Integer, default=0)
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Связи
+    user = relationship("User", back_populates="alerts")
+    asset = relationship("Asset", back_populates="alerts")
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_alert_user_asset', 'user_id', 'asset_id'),
+        Index('idx_alert_active', 'is_active'),
+    )
+
+
+class ExportLog(Base):
+    """Лог экспортов"""
+    __tablename__ = "export_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    export_type = Column(String, nullable=False)  # CSV, PNG
+    file_path = Column(String)
+    status = Column(String, default="pending")  # pending, completed, failed
+    error_message = Column(Text)
+    
+    created_at = Column(DateTime, default=func.now())
+    completed_at = Column(DateTime, nullable=True)
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_export_user_created', 'user_id', 'created_at'),
+    )
