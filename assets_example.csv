@@ -1,0 +1,18 @@
+type,domain,gift_name,gift_model,gift_background,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Golden Star,Classic,Blue,Common,150.50,STARS,manual
+GIFT,OFFCHAIN_STARS,Golden Star,Classic,Red,Common,150.50,STARS,manual
+GIFT,OFFCHAIN_STARS,Golden Star,Modern,Blue,Rare,200.75,STARS,manual
+GIFT,OFFCHAIN_STARS,Silver Star,Classic,Green,Common,120.25,STARS,manual
+GIFT,OFFCHAIN_STARS,Silver Star,Modern,Purple,Rare,180.00,STARS,manual
+GIFT,OFFCHAIN_STARS,Diamond Star,Premium,Gold,Epic,500.00,STARS,manual
+GIFT,OFFCHAIN_STARS,Diamond Star,Premium,Platinum,Legendary,750.00,STARS,manual
+GIFT,OFFCHAIN_STARS,Copper Star,Vintage,Bronze,Common,75.25,STARS,manual
+GIFT,OFFCHAIN_STARS,Copper Star,Vintage,Copper,Common,75.25,STARS,manual
+GIFT,OFFCHAIN_STARS,Rainbow Star,Special,Multicolor,Epic,350.00,STARS,manual
+GIFT,OFFCHAIN_STARS,Fire Star,Elemental,Red,Epic,400.00,STARS,manual
+GIFT,OFFCHAIN_STARS,Ice Star,Elemental,Blue,Epic,400.00,STARS,manual
+STICKER,ONCHAIN_TON,Cool Sticker,Animated,Green,Epic,5.25,TON,manual
+STICKER,ONCHAIN_TON,Funny Sticker,Static,Yellow,Common,2.50,TON,manual
+STICKER,ONCHAIN_TON,Epic Sticker,Animated,Gold,Legendary,15.75,TON,manual
+
+
