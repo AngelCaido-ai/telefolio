@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 import logging
 
 from config import settings
-from app.api.endpoints import portfolio
+from app.api.endpoints import portfolio, portals
 from app.database.base import engine, Base
 
 # Настройка логирования
@@ -62,6 +62,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # Подключение роутеров
 app.include_router(portfolio.router, prefix="/api/v1")
+app.include_router(portals.router, prefix="/api/v1")
 
 
 @app.get("/")

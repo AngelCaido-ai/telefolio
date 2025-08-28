@@ -19,7 +19,8 @@ celery_app = Celery(
     include=[
         'app.jobs.tasks.price_updater',
         'app.jobs.tasks.alert_checker',
-        'app.jobs.tasks.report_generator'
+        'app.jobs.tasks.report_generator',
+        'app.jobs.tasks.portals_price_updater'
     ]
 )
 
@@ -44,6 +45,7 @@ celery_app.conf.update(
         'app.jobs.tasks.price_updater.*': {'queue': 'price_updates'},
         'app.jobs.tasks.alert_checker.*': {'queue': 'alerts'},
         'app.jobs.tasks.report_generator.*': {'queue': 'reports'},
+        'app.jobs.tasks.portals_price_updater.*': {'queue': 'portals'},
     },
     
     # Планировщик задач
@@ -71,6 +73,18 @@ celery_app.conf.update(
             'task': 'app.jobs.tasks.report_generator.cleanup_old_exports',
             'schedule': crontab(hour=2, minute=0),
         },
+        
+        # Обновление цен из Portals API каждые 30 минут
+        'update-portals-prices': {
+            'task': 'update_portals_prices',
+            'schedule': crontab(minute='*/30'),
+        },
+        
+        # Синхронизация активов с Portals API каждый час
+        'sync-portals-assets': {
+            'task': 'sync_portals_assets',
+            'schedule': crontab(minute=0),
+        },
     },
 )
 
@@ -79,6 +93,9 @@ celery_app.conf.update(
 def debug_task(self):
     """Отладочная задача"""
     print(f'Request: {self.request!r}')
+
+# Импортируем задачи Portals API для автоматической регистрации
+from app.jobs.tasks import portals_price_updater
 
 
 if __name__ == '__main__':

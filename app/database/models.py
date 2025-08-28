@@ -218,6 +218,23 @@ class Alert(Base):
     )
 
 
+class GiftInitialPrice(Base):
+    """Изначальные цены подарков"""
+    __tablename__ = "gift_initial_prices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    gift_name = Column(String, nullable=False, unique=True)  # Название подарка
+    initial_stars_price = Column(Numeric(18, 8), nullable=False)  # Изначальная цена в STARS
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+
+    # Индексы
+    __table_args__ = (
+        Index('idx_gift_initial_price_name', 'gift_name'),
+    )
+
+
 class ExportLog(Base):
     """Лог экспортов"""
     __tablename__ = "export_logs"

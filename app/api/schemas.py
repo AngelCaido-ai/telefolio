@@ -240,6 +240,81 @@ class AssetSearchResponse(BaseModel):
     offset: int
 
 
+# Схемы для Portals API
+class PortalsSearchRequest(BaseModel):
+    """Запрос поиска подарков в Portals API"""
+    filter_by_collections: Optional[str] = Field(None, description="Названия коллекций через запятую")
+    filter_by_models: Optional[str] = Field(None, description="Модели подарков через запятую")
+    filter_by_backdrops: Optional[str] = Field(None, description="Фоны подарков через запятую")
+    external_collection_number: Optional[int] = Field(None, description="Номер коллекции")
+    min_price: Optional[Decimal] = Field(None, description="Минимальная цена")
+    max_price: Optional[Decimal] = Field(None, description="Максимальная цена")
+    limit: int = Field(default=20, ge=1, le=100, description="Количество результатов")
+    offset: int = Field(default=0, ge=0, description="Смещение")
+    status: Optional[str] = Field(None, description="Статус: listed, unlisted")
+    sort_by: Optional[str] = Field(None, description="Сортировка: price desc, price asc, listed_at desc, etc.")
+
+
+class PortalsNFT(BaseModel):
+    """NFT подарок из Portals API"""
+    id: int
+    external_collection_number: int
+    collection_name: str
+    model_name: str
+    backdrop_name: str
+    price: Decimal
+    currency: str = "STARS"
+    status: str
+    listed_at: Optional[datetime] = None
+    model_rarity: Optional[str] = None
+    image_url: Optional[str] = None
+    metadata: Optional[dict] = None
+
+    @property
+    def name(self) -> str:
+        """Полное название подарка"""
+        return f"{self.collection_name} {self.model_name} {self.backdrop_name}".strip()
+
+
+class PortalsSearchResponse(BaseModel):
+    """Ответ поиска подарков из Portals API"""
+    results: List[PortalsNFT]
+    total_count: int
+    has_more: bool
+    next_offset: Optional[int] = None
+
+
+class PortalsCollection(BaseModel):
+    """Коллекция подарков"""
+    name: str
+    models: List[str]
+    backdrops: List[str]
+    total_nfts: int
+
+
+class PortalsStats(BaseModel):
+    """Статистика по подаркам"""
+    total_listed: int
+    total_unlisted: int
+    average_price: Decimal
+    min_price: Decimal
+    max_price: Decimal
+    price_currency: str = "STARS"
+
+
+class PortalsSyncRequest(BaseModel):
+    """Запрос синхронизации с Portals API"""
+    search_request: PortalsSearchRequest
+    sync_to_db: bool = Field(default=True, description="Синхронизировать с базой данных")
+
+
+class PortalsSyncResponse(BaseModel):
+    """Ответ синхронизации с Portals API"""
+    synced_assets: List[Asset]
+    total_found: int
+    sync_status: str
+
+
 # Стандартные ответы
 class StatusResponse(BaseModel):
     status: str

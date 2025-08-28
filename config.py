@@ -41,6 +41,11 @@ class Settings:
         # Telegram Stars Provider Configuration
         self.stars_reference_price = float(os.getenv("STARS_REFERENCE_PRICE", "1.0"))
         
+        # Telegram API Configuration (для Portals API)
+        self.telegram_api_id = int(os.getenv("TELEGRAM_API_ID", "0"))
+        self.telegram_api_hash = os.getenv("TELEGRAM_API_HASH", "")
+        self.portals_auth_token = os.getenv("PORTALS_AUTH_TOKEN", "")
+        
         # Alert Configuration
         self.alert_check_interval = int(os.getenv("ALERT_CHECK_INTERVAL", "300"))
         

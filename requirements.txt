@@ -26,6 +26,13 @@ httpx==0.25.2
 pytz==2023.3
 python-multipart==0.0.6
 
+# Telegram API
+pyrogram==2.0.106
+TgCrypto==1.2.5
+
+# HTTP requests
+curl-cffi==0.5.10
+
 # Development
 black==23.11.0
 flake8==6.1.0
