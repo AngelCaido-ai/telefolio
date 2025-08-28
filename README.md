@@ -81,12 +81,13 @@ docker-compose up --build
 
 Это запустит:
 
-- PostgreSQL базу данных
-- Redis для кеширования и очередей
+- PostgreSQL базу данных (порт 5432)
+- Redis для кеширования и очередей (порт 6379)
 - FastAPI веб-сервер (порт 8000)
 - Telegram бот
 - Celery worker для фоновых задач
 - Celery beat для планировщика
+- pgAdmin веб-интерфейс для БД (порт 8080)
 
 ### 4. Первоначальная настройка
 
@@ -97,6 +98,27 @@ alembic upgrade head
 ```
 
 Или таблицы создадутся автоматически при первом запуске.
+
+### 5. Веб-интерфейс базы данных (pgAdmin)
+
+pgAdmin автоматически запускается вместе с проектом и доступен по адресу `http://localhost:8080`
+
+**Доступ к pgAdmin:**
+- URL: `http://localhost:8080`
+- Email: `admin@admin.com`
+- Пароль: `admin`
+
+**Настройка подключения к базе данных:**
+1. В pgAdmin нажмите правой кнопкой на "Servers" → "Create" → "Server"
+2. **General tab:**
+   - Name: `Telefolio DB`
+3. **Connection tab:**
+   - Host name/address: `postgres`
+   - Port: `5432`
+   - Database: `telefolio_db`
+   - Username: `telefolio`
+   - Password: `password`
+4. Сохраните подключение
 
 ## Использование
 
@@ -235,6 +257,14 @@ docker-compose logs web
 docker-compose logs worker
 ```
 
+### Веб-интерфейс базы данных
+
+Для просмотра данных и выполнения SQL запросов используйте pgAdmin:
+
+- **URL**: `http://localhost:8080`
+- **Данные для входа**: `admin@admin.com` / `admin`
+- **Подключение к БД**: `postgres:5432` / `telefolio` / `password`
+
 ### Метрики
 
 - Время ответа API
@@ -263,9 +293,6 @@ docker-compose logs worker
 - Флор-алерты для ончейн активов
 - История ончейн сделок
 
-## Поддержка
-
-Для вопросов и предложений создавайте issues в репозитории.
 
 ## Лицензия
 
