@@ -88,8 +88,8 @@ class CurrencyConverter:
         from_currency: Currency, 
         to_currency: Currency
     ) -> Optional[Decimal]:
-        """Получить кросс-курс через базовые валюты (USD, EUR)"""
-        base_currencies = [Currency.USD, Currency.EUR, Currency.STARS]
+        """Получить кросс-курс через базовые валюты (USD)"""
+        base_currencies = [Currency.USD, Currency.STARS]
         
         for base in base_currencies:
             if base == from_currency or base == to_currency:
@@ -106,7 +106,7 @@ class CurrencyConverter:
     
     def get_supported_currencies(self) -> list[Currency]:
         """Получить список поддерживаемых валют"""
-        return [Currency.STARS, Currency.TON, Currency.EUR, Currency.USD]
+        return [Currency.STARS, Currency.TON, Currency.USD]
     
     async def update_rate(
         self,

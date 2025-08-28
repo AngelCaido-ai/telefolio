@@ -36,7 +36,6 @@ def get_currency_keyboard(selected: Optional[Currency] = None) -> InlineKeyboard
     currencies = [
         (Currency.STARS, "⭐ Stars"),
         (Currency.TON, "💎 TON"),
-        (Currency.EUR, "🇪🇺 EUR"),
         (Currency.USD, "🇺🇸 USD")
     ]
     

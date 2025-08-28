@@ -13,7 +13,6 @@ from app.database.models import Currency, AssetType, AssetDomain, AlertRuleType
 class CurrencyEnum(str, Enum):
     STARS = "STARS"
     TON = "TON"
-    EUR = "EUR"
     USD = "USD"
 
 
@@ -36,7 +35,7 @@ class AlertRuleTypeEnum(str, Enum):
 # Схемы пользователя
 class UserBase(BaseModel):
     tg_id: str
-    base_currency: CurrencyEnum = CurrencyEnum.EUR
+    base_currency: CurrencyEnum = CurrencyEnum.USD
     default_fee_rate: Decimal = Field(default=Decimal('0.05'), description="Комиссия по умолчанию")
 
 
@@ -56,13 +55,24 @@ class User(UserBase):
 
 # Схемы актива
 class AssetBase(BaseModel):
-    slug: str
-    name: str
     type: AssetTypeEnum
     domain: AssetDomainEnum
-    series: Optional[str] = None
+    gift_name: Optional[str] = Field(None, description="Название самого подарка")
+    gift_model: Optional[str] = Field(None, description="Модель подарка")
+    gift_background: Optional[str] = Field(None, description="Фон подарка")
     rarity: Optional[str] = None
-    description: Optional[str] = None
+
+    @property
+    def name(self) -> str:
+        """Генерируем название из полей подарка"""
+        parts = [self.gift_name, self.gift_model, self.gift_background]
+        return " ".join(filter(None, parts)) or "Неизвестный актив"
+
+    @property
+    def slug(self) -> str:
+        """Генерируем slug из полей подарка для провайдера цен"""
+        parts = [self.gift_name, self.gift_model, self.gift_background]
+        return "_".join(filter(None, parts)).lower().replace(" ", "_") or "unknown_asset"
 
 
 class AssetCreate(AssetBase):
@@ -218,7 +228,6 @@ class AssetSearchRequest(BaseModel):
     query: Optional[str] = None
     type: Optional[AssetTypeEnum] = None
     domain: Optional[AssetDomainEnum] = None
-    series: Optional[str] = None
     rarity: Optional[str] = None
     limit: int = Field(default=20, le=100)
     offset: int = Field(default=0, ge=0)

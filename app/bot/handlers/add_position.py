@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from decimal import Decimal, InvalidOperation
 
 from app.database.base import get_db
-from app.database.models import User, Position, Asset, Currency
+from app.database.models import User, Position, Asset, Currency, AssetType, AssetDomain
 from app.bot.keyboards import get_main_menu, get_currency_keyboard, get_confirmation_keyboard
 from app.bot.states import AddPositionStates
 
@@ -40,27 +40,19 @@ async def start_add_position(message: Message, state: FSMContext):
         # Сохраняем пользователя в состоянии
         await state.update_data(user_id=user.id)
         
-        # Показываем список активов
+        # Показываем список активов с новыми полями
         text = "🎁 <b>Выберите актив для добавления в портфель:</b>\n\n"
         
-        # Группируем активы по сериям
-        assets_by_series = {}
-        for asset in assets:
-            series = asset.series or "Общие"
-            if series not in assets_by_series:
-                assets_by_series[series] = []
-            assets_by_series[series].append(asset)
+        for i, asset in enumerate(assets[:10], 1):  # Показываем первые 10
+            gift_name = asset.gift_name or "Не указано"
+            gift_model = asset.gift_model or "Не указано"
+            gift_background = asset.gift_background or "Не указано"
+            
+            text += f"{i}. 🎁 <b>{gift_name}</b>\n"
+            text += f"   🎨 Модель: {gift_model}\n"
+            text += f"   🖼️ Фон: {gift_background}\n\n"
         
-        for series, series_assets in assets_by_series.items():
-            text += f"📦 <b>{series}:</b>\n"
-            for asset in series_assets[:5]:  # Показываем первые 5
-                rarity_emoji = "💎" if asset.rarity == "Legendary" else "🎁"
-                text += f"  {rarity_emoji} {asset.name}\n"
-            if len(series_assets) > 5:
-                text += f"  ... и ещё {len(series_assets) - 5}\n"
-            text += "\n"
-        
-        text += "💡 <i>Введите название актива или его часть для поиска:</i>"
+        text += "💡 <i>Введите номер актива или название подарка для поиска:</i>"
         
         await message.answer(text, parse_mode="HTML")
         await state.set_state(AddPositionStates.waiting_for_asset)
@@ -88,8 +80,14 @@ async def process_asset_selection(message: Message, state: FSMContext):
                     asset = data['available_assets'][asset_index]
                     await state.update_data(asset_id=asset.id, asset_name=asset.name)
                     
+                    gift_name = asset.gift_name or "Не указано"
+                    gift_model = asset.gift_model or "Не указано"
+                    gift_background = asset.gift_background or "Не указано"
+                    
                     await message.answer(
-                        f"✅ Выбран актив: <b>{asset.name}</b>\n\n"
+                        f"✅ Выбран актив: <b>{gift_name}</b>\n"
+                        f"🎨 Модель: {gift_model}\n"
+                        f"🖼️ Фон: {gift_background}\n\n"
                         f"📦 Введите количество:",
                         parse_mode="HTML"
                     )
@@ -98,13 +96,13 @@ async def process_asset_selection(message: Message, state: FSMContext):
             except ValueError:
                 pass  # Не число, продолжаем поиск
         
-        # Поиск по названию
+        # Поиск по названию подарка
         search_query = search_query.lower()
         
-        # Ищем активы по названию
+        # Ищем активы по названию подарка
         assets = db.query(Asset).filter(
             Asset.is_active == True,
-            Asset.name.ilike(f"%{search_query}%")
+            Asset.gift_name.ilike(f"%{search_query}%")
         ).limit(10).all()
         
         if not assets:
@@ -120,8 +118,14 @@ async def process_asset_selection(message: Message, state: FSMContext):
             asset = assets[0]
             await state.update_data(asset_id=asset.id, asset_name=asset.name)
             
+            gift_name = asset.gift_name or "Не указано"
+            gift_model = asset.gift_model or "Не указано"
+            gift_background = asset.gift_background or "Не указано"
+            
             await message.answer(
-                f"✅ Выбран актив: <b>{asset.name}</b>\n\n"
+                f"✅ Выбран актив: <b>{gift_name}</b>\n"
+                f"🎨 Модель: {gift_model}\n"
+                f"🖼️ Фон: {gift_background}\n\n"
                 f"📦 Введите количество:",
                 parse_mode="HTML"
             )
@@ -131,13 +135,13 @@ async def process_asset_selection(message: Message, state: FSMContext):
             # Показываем список найденных активов
             text = "🎁 <b>Найденные активы:</b>\n\n"
             for i, asset in enumerate(assets, 1):
-                rarity_emoji = "💎" if asset.rarity == "Legendary" else "🎁"
-                text += f"{i}. {rarity_emoji} <b>{asset.name}</b>\n"
-                if asset.series:
-                    text += f"   📦 Серия: {asset.series}\n"
-                if asset.rarity:
-                    text += f"   ⭐ Редкость: {asset.rarity}\n"
-                text += "\n"
+                gift_name = asset.gift_name or "Не указано"
+                gift_model = asset.gift_model or "Не указано"
+                gift_background = asset.gift_background or "Не указано"
+                
+                text += f"{i}. 🎁 <b>{gift_name}</b>\n"
+                text += f"   🎨 Модель: {gift_model}\n"
+                text += f"   🖼️ Фон: {gift_background}\n\n"
             
             text += "💡 <i>Введите номер актива или его точное название:</i>"
             
@@ -244,17 +248,33 @@ async def process_fee_input(message: Message, state: FSMContext):
         # Показываем подтверждение
         data = await state.get_data()
         
-        confirmation_text = (
-            f"📋 <b>Подтвердите данные позиции:</b>\n\n"
-            f"🎁 <b>Актив:</b> {data['asset_name']}\n"
-            f"📦 <b>Количество:</b> {data['quantity']}\n"
-            f"💰 <b>Цена покупки:</b> {data['price']} Stars\n"
-            f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
-            f"💵 <b>Сумма покупки:</b> {data['quantity'] * data['price']:.2f} Stars\n"
-            f"💸 <b>Комиссия:</b> {data['quantity'] * data['price'] * data['fee_rate']:.2f} Stars\n"
-            f"💰 <b>Итого:</b> {data['quantity'] * data['price'] * (1 + data['fee_rate']):.2f} Stars\n\n"
-            f"✅ Все данные верны?"
-        )
+        # Получаем данные актива для отображения
+        db: Session = next(get_db())
+        try:
+            asset = db.query(Asset).filter(Asset.id == data['asset_id']).first()
+            if not asset:
+                await message.answer("❌ Ошибка: актив не найден")
+                return
+            
+            gift_name = asset.gift_name or "Не указано"
+            gift_model = asset.gift_model or "Не указано"
+            gift_background = asset.gift_background or "Не указано"
+            
+            confirmation_text = (
+                f"📋 <b>Подтвердите данные позиции:</b>\n\n"
+                f"🎁 <b>Название подарка:</b> {gift_name}\n"
+                f"🎨 <b>Модель подарка:</b> {gift_model}\n"
+                f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
+                f"📦 <b>Количество:</b> {data['quantity']}\n"
+                f"💰 <b>Цена покупки:</b> {data['price']} Stars\n"
+                f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
+                f"💵 <b>Сумма покупки:</b> {data['quantity'] * data['price']:.2f} Stars\n"
+                f"💸 <b>Комиссия:</b> {data['quantity'] * data['price'] * data['fee_rate']:.2f} Stars\n"
+                f"💰 <b>Итого:</b> {data['quantity'] * data['price'] * (1 + data['fee_rate']):.2f} Stars\n\n"
+                f"✅ Все данные верны?"
+            )
+        finally:
+            db.close()
         
         await message.answer(
             confirmation_text,
@@ -275,7 +295,13 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
     try:
         data = await state.get_data()
         
-        # Создаём позицию
+        # Получаем данные актива
+        asset = db.query(Asset).filter(Asset.id == data['asset_id']).first()
+        if not asset:
+            await callback.answer("❌ Ошибка: актив не найден")
+            return
+        
+        # Создаём позицию с выбранным активом
         position = Position(
             user_id=data['user_id'],
             asset_id=data['asset_id'],
@@ -288,9 +314,15 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
         db.add(position)
         db.commit()
         
+        gift_name = asset.gift_name or "Не указано"
+        gift_model = asset.gift_model or "Не указано"
+        gift_background = asset.gift_background or "Не указано"
+        
         await callback.message.edit_text(
             f"✅ <b>Позиция успешно добавлена!</b>\n\n"
-            f"🎁 <b>Актив:</b> {data['asset_name']}\n"
+            f"🎁 <b>Название подарка:</b> {gift_name}\n"
+            f"🎨 <b>Модель подарка:</b> {gift_model}\n"
+            f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
             f"📦 <b>Количество:</b> {data['quantity']}\n"
             f"💰 <b>Цена:</b> {data['price']} Stars\n"
             f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"

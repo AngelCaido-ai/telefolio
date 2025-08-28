@@ -31,7 +31,6 @@ class Currency(enum.Enum):
     """Поддерживаемые валюты"""
     STARS = "STARS"
     TON = "TON"
-    EUR = "EUR"
     USD = "USD"
 
 
@@ -48,7 +47,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     tg_id = Column(String, unique=True, index=True, nullable=False)
-    base_currency = Column(SQLEnum(Currency), default=Currency.EUR)
+    base_currency = Column(SQLEnum(Currency), default=Currency.USD)
     default_fee_rate = Column(Numeric(5, 4), default=PyDecimal('0.05'))  # 5%
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
@@ -66,15 +65,16 @@ class Asset(Base):
     __tablename__ = "assets"
 
     id = Column(Integer, primary_key=True, index=True)
-    slug = Column(String, unique=True, index=True, nullable=False)
-    name = Column(String, nullable=False)
     type = Column(SQLEnum(AssetType), nullable=False)
     domain = Column(SQLEnum(AssetDomain), nullable=False)
     
+    # Поля подарка
+    gift_name = Column(String, nullable=True)  # Название самого подарка
+    gift_model = Column(String, nullable=True)  # Модель подарка
+    gift_background = Column(String, nullable=True)  # Фон подарка
+    
     # Метаданные
-    series = Column(String)  # Серия/ивент
     rarity = Column(String)  # Редкость
-    description = Column(Text)
     
     # Статусы
     is_active = Column(Boolean, default=True)
@@ -87,10 +87,22 @@ class Asset(Base):
     price_history = relationship("PriceHistory", back_populates="asset")
     alerts = relationship("Alert", back_populates="asset")
 
+    @property
+    def name(self) -> str:
+        """Генерируем название из полей подарка"""
+        parts = [self.gift_name, self.gift_model, self.gift_background]
+        return " ".join(filter(None, parts)) or "Неизвестный актив"
+
+    @property
+    def slug(self) -> str:
+        """Генерируем slug из полей подарка для провайдера цен"""
+        parts = [self.gift_name, self.gift_model, self.gift_background]
+        return "_".join(filter(None, parts)).lower().replace(" ", "_") or "unknown_asset"
+
     # Индексы
     __table_args__ = (
         Index('idx_asset_type_domain', 'type', 'domain'),
-        Index('idx_asset_series_rarity', 'series', 'rarity'),
+        Index('idx_asset_rarity', 'rarity'),
     )
 
 

@@ -219,8 +219,14 @@ async def position_details(callback: CallbackQuery):
         calculator = PortfolioCalculator(db)
         position_data = await calculator.calculate_position_pnl(position, user.base_currency)
         
+        gift_name = position.asset.gift_name or "Не указано"
+        gift_model = position.asset.gift_model or "Не указано"
+        gift_background = position.asset.gift_background or "Не указано"
+        
         text = f"📊 <b>Детали позиции</b>\n\n"
-        text += f"🎁 <b>Актив:</b> {position.asset.name}\n"
+        text += f"🎁 <b>Название подарка:</b> {gift_name}\n"
+        text += f"🎨 <b>Модель подарка:</b> {gift_model}\n"
+        text += f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
         text += f"📦 <b>Количество:</b> {float(position.qty)}\n"
         text += f"💰 <b>Цена покупки:</b> {float(position.buy_price)} {position.buy_currency.value}\n"
         text += f"💸 <b>Комиссия:</b> {float(position.fee_rate):.2%}\n"

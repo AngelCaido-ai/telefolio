@@ -27,11 +27,11 @@ class StarsOffchainProvider:
         try:
             # Заглушка с примерными ценами
             mock_prices = {
-                "delicious_cake": {"price": Decimal("150.00"), "currency": Currency.STARS},
-                "premium_gift": {"price": Decimal("500.00"), "currency": Currency.STARS},
-                "rare_star": {"price": Decimal("1000.00"), "currency": Currency.STARS},
-                "legendary_gift": {"price": Decimal("2500.00"), "currency": Currency.STARS},
-                "common_sticker": {"price": Decimal("50.00"), "currency": Currency.STARS},
+                "delicious_cake_default_default": {"price": Decimal("150.00"), "currency": Currency.STARS},
+                "premium_gift_default_default": {"price": Decimal("500.00"), "currency": Currency.STARS},
+                "rare_star_default_default": {"price": Decimal("1000.00"), "currency": Currency.STARS},
+                "legendary_gift_default_default": {"price": Decimal("2500.00"), "currency": Currency.STARS},
+                "common_sticker_default_default": {"price": Decimal("50.00"), "currency": Currency.STARS},
             }
             
             if asset_slug in mock_prices:

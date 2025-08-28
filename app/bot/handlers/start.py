@@ -26,7 +26,7 @@ async def cmd_start(message: Message):
             # Создаём нового пользователя
             user = User(
                 tg_id=str(message.from_user.id),
-                base_currency="EUR"
+                base_currency="USD"
             )
             db.add(user)
             db.commit()
