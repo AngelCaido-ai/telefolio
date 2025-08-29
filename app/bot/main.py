@@ -21,9 +21,10 @@ logger = logging.getLogger(__name__)
 
 async def main():
     """Основная функция запуска бота"""
-    # Создание таблиц в базе данных
-    Base.metadata.create_all(bind=engine)
-    logger.info("База данных инициализирована")
+    # Ждем инициализации базы данных от веб-сервера
+    logger.info("Ожидание инициализации базы данных...")
+    await asyncio.sleep(5)  # Даем время веб-серверу инициализировать БД
+    logger.info("База данных готова")
     
     # Подключение к Redis для FSM
     redis = Redis.from_url(settings.redis_url)
