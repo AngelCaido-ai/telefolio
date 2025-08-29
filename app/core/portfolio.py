@@ -144,8 +144,16 @@ class PortfolioCalculator:
             Position.is_closed == False
         ).distinct().count()
         
+        # Добавляем информацию о закрытых позициях
+        closed_positions_count = self.db.query(Position).filter(
+            Position.user_id == user.id,
+            Position.is_closed == True
+        ).count()
+        
         return {
             'positions_count': positions_count,
             'assets_count': assets_count,
+            'closed_positions_count': closed_positions_count,
+            'total_realized_pnl': user.total_realized_pnl or Decimal('0'),
             'base_currency': user.base_currency.value
         }

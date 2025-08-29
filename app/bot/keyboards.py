@@ -29,7 +29,7 @@ def get_main_menu() -> ReplyKeyboardMarkup:
     return builder.as_markup(resize_keyboard=True)
 
 
-def get_currency_keyboard(selected: Optional[Currency] = None) -> InlineKeyboardMarkup:
+def get_currency_keyboard(selected: Optional[Currency] = None, prefix: str = "currency") -> InlineKeyboardMarkup:
     """Клавиатура выбора валюты"""
     builder = InlineKeyboardBuilder()
     
@@ -44,7 +44,7 @@ def get_currency_keyboard(selected: Optional[Currency] = None) -> InlineKeyboard
             label = f"✅ {label}"
         builder.button(
             text=label,
-            callback_data=f"currency_{currency.value}"
+            callback_data=f"{prefix}_{currency.value}"
         )
     
     builder.adjust(2)
@@ -58,6 +58,8 @@ def get_alert_rule_keyboard() -> InlineKeyboardMarkup:
     rules = [
         (AlertRuleType.PRICE_GT, "📈 Цена выше"),
         (AlertRuleType.PRICE_LT, "📉 Цена ниже"),
+        (AlertRuleType.PRICE_GT_PCT, "📈 Цена выше на %"),
+        (AlertRuleType.PRICE_LT_PCT, "📉 Цена ниже на %"),
         (AlertRuleType.CHANGE_PCT_24H, "📊 Изменение за 24ч")
     ]
     
@@ -71,11 +73,79 @@ def get_alert_rule_keyboard() -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
+def get_alert_actions_keyboard() -> InlineKeyboardMarkup:
+    """Действия с алертами"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="➕ Создать алерт", callback_data="create_alert"),
+        InlineKeyboardButton(text="📋 Мои алерты", callback_data="my_alerts")
+    )
+    builder.row(
+        InlineKeyboardButton(text="🔔 Настройки уведомлений", callback_data="alert_settings")
+    )
+    return builder.as_markup()
+
+
+def get_alert_management_keyboard(alert_id: int, is_active: bool) -> InlineKeyboardMarkup:
+    """Управление конкретным алертом"""
+    builder = InlineKeyboardBuilder()
+    
+    if is_active:
+        builder.button(
+            text="⏸️ Отключить",
+            callback_data=f"alert_toggle_{alert_id}"
+        )
+    else:
+        builder.button(
+            text="▶️ Включить",
+            callback_data=f"alert_toggle_{alert_id}"
+        )
+    
+    builder.button(
+        text="✏️ Редактировать",
+        callback_data=f"alert_edit_{alert_id}"
+    )
+    builder.button(
+        text="🗑️ Удалить",
+        callback_data=f"alert_delete_{alert_id}"
+    )
+    
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def get_auto_delete_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура выбора автоматического удаления"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="✅ Да, удалить после срабатывания", callback_data="auto_delete_yes"),
+        InlineKeyboardButton(text="❌ Нет, оставить активным", callback_data="auto_delete_no")
+    )
+    return builder.as_markup()
+
+
+def get_alert_creation_method_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура выбора способа создания алерта"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🔗 По ссылке на подарок", callback_data="alert_create_by_link"),
+        InlineKeyboardButton(text="✏️ Ввести вручную", callback_data="alert_create_manual")
+    )
+    return builder.as_markup()
+
+
 def get_portfolio_actions_keyboard() -> InlineKeyboardMarkup:
     """Действия с портфелем"""
     builder = InlineKeyboardBuilder()
     builder.row(
         InlineKeyboardButton(text="📊 Обновить", callback_data="portfolio_refresh"),
+        InlineKeyboardButton(text="📋 Все позиции", callback_data="portfolio_all_positions")
+    )
+    builder.row(
+        InlineKeyboardButton(text="🔒 Закрытые позиции", callback_data="portfolio_closed_positions"),
+        InlineKeyboardButton(text="💎 Прибыль", callback_data="portfolio_profit")
+    )
+    builder.row(
         InlineKeyboardButton(text="💰 По валютам", callback_data="portfolio_by_currency")
     )
     builder.row(
@@ -85,16 +155,23 @@ def get_portfolio_actions_keyboard() -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def get_position_actions_keyboard(position_id: int) -> InlineKeyboardMarkup:
+def get_position_actions_keyboard(position_id: int, is_closed: bool = False) -> InlineKeyboardMarkup:
     """Действия с позицией"""
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"edit_pos_{position_id}"),
-        InlineKeyboardButton(text="🗑️ Удалить", callback_data=f"del_pos_{position_id}")
-    )
-    builder.row(
-        InlineKeyboardButton(text="📊 Детали", callback_data=f"details_pos_{position_id}")
-    )
+    
+    if not is_closed:
+        builder.row(
+            InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"edit_pos_{position_id}"),
+            InlineKeyboardButton(text="🔒 Закрыть", callback_data=f"close_pos_{position_id}")
+        )
+        builder.row(
+            InlineKeyboardButton(text="🗑️ Удалить", callback_data=f"del_pos_{position_id}")
+        )
+    else:
+        builder.row(
+            InlineKeyboardButton(text="📊 Детали", callback_data=f"details_pos_{position_id}")
+        )
+    
     return builder.as_markup()
 
 

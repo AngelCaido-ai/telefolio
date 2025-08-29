@@ -17,6 +17,24 @@ logger = logging.getLogger(__name__)
 @celery_app.task(name='update_portals_prices')
 def update_portals_prices():
     """Задача обновления цен из Portals API"""
+    
+    # Проверяем, не запущена ли уже задача обновления цен
+    from celery import current_app
+    import redis
+    from config import settings
+    
+    # Создаем блокировку в Redis
+    redis_client = redis.from_url(settings.redis_url)
+    lock_key = "portals_price_update_lock"
+    lock_timeout = 3600  # 1 час блокировки
+    
+    # Пытаемся получить блокировку
+    if redis_client.set(lock_key, current_app.current_task.request.id, nx=True, ex=lock_timeout):
+        logger.info("Получена блокировка для обновления цен")
+    else:
+        logger.warning("Задача обновления цен уже выполняется. Пропускаем запуск.")
+        return {"status": "skipped", "message": "Task already running (Redis lock)"}
+    
     logger.info("Начинаем обновление цен из Portals API")
     
     try:
@@ -42,72 +60,96 @@ def update_portals_prices():
         updated_count = 0
         error_count = 0
         
-        # Группируем активы по коллекциям для более эффективного поиска
-        collections = {}
-        for asset in assets:
-            collection_name = asset.gift_name
-            if collection_name not in collections:
-                collections[collection_name] = []
-            collections[collection_name].append(asset)
+        # Обновляем цены для каждого актива индивидуально с точными фильтрами
+        import asyncio
+        import time
         
-        # Обновляем цены для каждой коллекции
-        for collection_name, collection_assets in collections.items():
+        for i, asset in enumerate(assets):
             try:
-                logger.info(f"Обновляем цены для коллекции: {collection_name}")
+                logger.info(f"Обновляем цену для актива: {asset.gift_name} {asset.gift_model} {asset.gift_background}")
                 
-                # Создаем запрос для поиска NFT в коллекции
+                # Создаем запрос по коллекции, модели и фону (как в giftfolio.py)
                 search_request = PortalsSearchRequest(
-                    filter_by_collections=collection_name,
-                    limit=100  # Получаем до 100 подарков за раз
+                    filter_by_collections=asset.gift_name,
+                    filter_by_models=asset.gift_model,
+                    filter_by_backdrops=asset.gift_background,
+                    limit=20,  # Стандартный лимит
+                    action_types="buy"
                 )
                 
-                import asyncio
                 search_response = asyncio.run(portals_service.search_nfts(search_request))
                 
-                # Создаем словарь для быстрого поиска по модели и фону
-                nft_dict = {}
+                # Ищем подходящий NFT с точным совпадением модели и фона
+                matching_nft = None
                 for nft in search_response.nfts:
-                    key = (nft.model_name, nft.backdrop_name)
-                    nft_dict[key] = nft
+                    if (nft.model_name == asset.gift_model and 
+                        nft.backdrop_name == asset.gift_background):
+                        matching_nft = nft
+                        break
                 
-                # Обновляем цены для активов в коллекции
-                for asset in collection_assets:
-                    try:
-                        key = (asset.gift_model, asset.gift_background)
-                        if key in nft_dict:
-                            nft = nft_dict[key]
-                            
-                            # Проверяем, изменилась ли цена
-                            if asset.current_price != nft.price:
-                                # Создаем запись в истории цен
-                                price_history = PriceHistory(
-                                    asset_id=asset.id,
-                                    price=nft.price,
-                                    currency=Currency.STARS,
-                                    source="portals_api"
-                                )
-                                db.add(price_history)
-                                
-                                # Обновляем текущую цену актива
-                                asset.current_price = nft.price
-                                asset.updated_at = db.func.now()
-                                
-                                updated_count += 1
-                                logger.info(f"Обновлена цена для {asset.gift_name} {asset.gift_model} {asset.gift_background}: {nft.price} STARS")
-                            else:
-                                logger.debug(f"Цена для {asset.gift_name} {asset.gift_model} {asset.gift_background} не изменилась")
-                        else:
-                            logger.warning(f"Не найден NFT для актива: {asset.gift_name} {asset.gift_model} {asset.gift_background}")
-                            
-                    except Exception as e:
-                        logger.error(f"Ошибка обновления цены для актива {asset.id}: {e}")
-                        error_count += 1
+                if matching_nft:
+                    # Получаем последнюю цену из истории (за последние 5 минут)
+                    from datetime import datetime, timedelta
+                    five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
+                    
+                    last_price_record = db.query(PriceHistory).filter(
+                        PriceHistory.asset_id == asset.id,
+                        PriceHistory.currency == Currency.TON,
+                        PriceHistory.timestamp >= five_minutes_ago
+                    ).order_by(PriceHistory.timestamp.desc()).first()
+                    
+                    # Проверяем, изменилась ли цена (сравниваем с последней записью в TON за последние 5 минут)
+                    if not last_price_record:
+                        logger.info(f"Нет предыдущих записей для актива {asset.id} за последние 5 минут, создаем новую")
+                    elif last_price_record.price != matching_nft.price:
+                        logger.info(f"Цена изменилась для актива {asset.id}: {last_price_record.price} -> {matching_nft.price}")
+                    else:
+                        logger.debug(f"Цена для {asset.gift_name} {asset.gift_model} {asset.gift_background} не изменилась: {matching_nft.price} TON (за последние 5 минут)")
                         continue
-                
+                    
+                    if not last_price_record or last_price_record.price != matching_nft.price:
+                        # Создаем запись в истории цен
+                        price_history = PriceHistory(
+                            asset_id=asset.id,
+                            price=matching_nft.price,
+                            currency=Currency.TON,
+                            source="portals_api"
+                        )
+                        db.add(price_history)
+                        
+                        # Обновляем только updated_at
+                        from sqlalchemy import func
+                        asset.updated_at = func.now()
+                        
+                        # Коммитим изменения сразу для каждого актива
+                        try:
+                            db.commit()
+                            logger.info(f"✅ Сохранена цена для {asset.gift_name} {asset.gift_model} {asset.gift_background}: {matching_nft.price} TON")
+                            updated_count += 1
+                        except Exception as commit_error:
+                            logger.error(f"❌ Ошибка сохранения цены для {asset.gift_name}: {commit_error}")
+                            db.rollback()
+                    else:
+                        logger.debug(f"Цена для {asset.gift_name} {asset.gift_model} {asset.gift_background} не изменилась")
+                else:
+                    logger.warning(f"Не найден NFT для актива: {asset.gift_name} {asset.gift_model} {asset.gift_background}")
+                    
             except Exception as e:
-                logger.error(f"Ошибка обновления цен для коллекции {collection_name}: {e}")
+                error_message = str(e)
+                logger.error(f"Ошибка обновления цены для актива {asset.id}: {error_message}")
+                
+                # Проверяем, является ли ошибка Rate Limiting (429)
+                if "429" in error_message or "Too Many Requests" in error_message:
+                    logger.warning("Получена ошибка Rate Limiting (429). Делаем паузу на 60 секунд...")
+                    time.sleep(60)  # Пауза 1 минута
+                    logger.info("Пауза завершена. Продолжаем обновление цен...")
+                
                 error_count += 1
                 continue
+            
+            # Добавляем задержку между запросами для избежания rate limiting
+            if i < len(assets) - 1:  # Не ждем после последнего актива
+                time.sleep(2.0)  # 2 секунды задержка между запросами
         
         # Сохраняем изменения в базе данных
         db.commit()
@@ -120,15 +162,32 @@ def update_portals_prices():
         }
         
         logger.info(f"Обновление цен завершено. Обновлено: {updated_count}, Ошибок: {error_count}")
+        
+        # Планируем следующий запуск через 4 часа
+        logger.info("Планируем следующий запуск обновления цен через 4 часа...")
+        update_portals_prices.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
+        
         return result
         
     except Exception as e:
         logger.error(f"Критическая ошибка при обновлении цен: {e}")
         if 'db' in locals():
             db.rollback()
+        
+        # Планируем следующий запуск через 4 часа даже в случае ошибки
+        logger.info("Планируем следующий запуск обновления цен через 4 часа (после ошибки)...")
+        update_portals_prices.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
+        
         return {"status": "error", "message": str(e)}
     
     finally:
+        # Освобождаем блокировку Redis
+        try:
+            redis_client.delete(lock_key)
+            logger.info("Блокировка Redis освобождена")
+        except Exception as e:
+            logger.error(f"Ошибка при освобождении блокировки Redis: {e}")
+        
         if 'db' in locals():
             db.close()
 

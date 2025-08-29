@@ -38,6 +38,8 @@ class AlertRuleType(enum.Enum):
     """Типы правил алертов"""
     PRICE_GT = "PRICE_GT"  # Цена больше
     PRICE_LT = "PRICE_LT"  # Цена меньше
+    PRICE_GT_PCT = "PRICE_GT_PCT"  # Цена больше на X%
+    PRICE_LT_PCT = "PRICE_LT_PCT"  # Цена меньше на X%
     CHANGE_PCT_24H = "CHANGE_PCT_24H"  # Изменение за 24ч в %
 
 
@@ -54,6 +56,10 @@ class User(Base):
     
     # Настройки уведомлений
     notifications_enabled = Column(Boolean, default=True)
+    
+    # Общая прибыль от закрытых позиций
+    total_realized_pnl = Column(Numeric(18, 8), default=PyDecimal('0'))  # Общая реализованная прибыль
+    total_realized_pnl_currency = Column(SQLEnum(Currency), default=Currency.USD)  # Валюта общей прибыли
     
     # Связи
     positions = relationship("Position", back_populates="user", cascade="all, delete-orphan")
@@ -98,6 +104,20 @@ class Asset(Base):
         """Генерируем slug из полей подарка для провайдера цен"""
         parts = [self.gift_name, self.gift_model, self.gift_background]
         return "_".join(filter(None, parts)).lower().replace(" ", "_") or "unknown_asset"
+    
+    def get_current_price(self, currency: Currency = Currency.STARS):
+        """Получаем текущую цену актива из истории цен"""
+        if not self.price_history:
+            return None
+        
+        # Ищем последнюю запись с нужной валютой
+        last_price = None
+        for price_record in sorted(self.price_history, key=lambda x: x.timestamp, reverse=True):
+            if price_record.currency == currency:
+                last_price = price_record.price
+                break
+        
+        return last_price
 
     # Индексы
     __table_args__ = (
@@ -120,6 +140,10 @@ class Position(Base):
     buy_currency = Column(SQLEnum(Currency), default=Currency.STARS)
     fee_rate = Column(Numeric(5, 4), nullable=False)
     
+    # Цена закрытия (для закрытых позиций)
+    sell_price = Column(Numeric(18, 8), nullable=True)
+    sell_currency = Column(SQLEnum(Currency), nullable=True)
+    
     # Даты
     opened_at = Column(DateTime, default=func.now())
     closed_at = Column(DateTime, nullable=True)
@@ -127,6 +151,10 @@ class Position(Base):
     # Метаданные
     note = Column(Text)
     is_closed = Column(Boolean, default=False)
+    
+    # Прибыль/убыток от закрытой позиции
+    realized_pnl = Column(Numeric(18, 8), nullable=True)  # Реализованная прибыль/убыток
+    realized_pnl_currency = Column(SQLEnum(Currency), nullable=True)  # Валюта прибыли
     
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
@@ -197,8 +225,13 @@ class Alert(Base):
     threshold = Column(Numeric(18, 8), nullable=False)
     currency = Column(SQLEnum(Currency), nullable=False)
     
+    # Базовое значение для процентных алертов (цена при создании алерта)
+    base_price = Column(Numeric(18, 8), nullable=True)
+    base_currency = Column(SQLEnum(Currency), nullable=True)
+    
     # Статусы
     is_active = Column(Boolean, default=True)
+    auto_delete_after_trigger = Column(Boolean, default=False)  # Автоматически удалять после срабатывания
     
     # История срабатываний
     last_triggered_at = Column(DateTime, nullable=True)

@@ -29,6 +29,8 @@ class AssetDomainEnum(str, Enum):
 class AlertRuleTypeEnum(str, Enum):
     PRICE_GT = "PRICE_GT"
     PRICE_LT = "PRICE_LT"
+    PRICE_GT_PCT = "PRICE_GT_PCT"
+    PRICE_LT_PCT = "PRICE_LT_PCT"
     CHANGE_PCT_24H = "CHANGE_PCT_24H"
 
 
@@ -109,12 +111,31 @@ class Position(PositionBase):
     opened_at: datetime
     closed_at: Optional[datetime] = None
     is_closed: bool = False
+    sell_price: Optional[Decimal] = None
+    sell_currency: Optional[CurrencyEnum] = None
+    realized_pnl: Optional[Decimal] = None
+    realized_pnl_currency: Optional[CurrencyEnum] = None
     created_at: datetime
     updated_at: datetime
     asset: Asset
 
     class Config:
         from_attributes = True
+
+
+class PositionCloseRequest(BaseModel):
+    """Запрос на закрытие позиции"""
+    sell_price: Decimal = Field(description="Цена продажи")
+    sell_currency: CurrencyEnum = Field(description="Валюта продажи")
+    note: Optional[str] = Field(None, description="Заметка к закрытию позиции")
+
+
+class PositionCloseResponse(BaseModel):
+    """Ответ на закрытие позиции"""
+    position: Position
+    realized_pnl: Decimal
+    realized_pnl_currency: CurrencyEnum
+    pnl_percentage: Decimal
 
 
 # Схемы истории цен
@@ -163,6 +184,9 @@ class AlertBase(BaseModel):
     rule_type: AlertRuleTypeEnum
     threshold: Decimal
     currency: CurrencyEnum
+    base_price: Optional[Decimal] = None
+    base_currency: Optional[CurrencyEnum] = None
+    auto_delete_after_trigger: bool = False
 
 
 class AlertCreate(AlertBase):
@@ -173,6 +197,7 @@ class Alert(AlertBase):
     id: int
     user_id: int
     is_active: bool = True
+    auto_delete_after_trigger: bool = False
     last_triggered_at: Optional[datetime] = None
     trigger_count: int = 0
     created_at: datetime
@@ -181,6 +206,25 @@ class Alert(AlertBase):
 
     class Config:
         from_attributes = True
+
+
+class AlertCreateByAsset(BaseModel):
+    """Создание алерта по параметрам актива"""
+    gift_name: Optional[str] = None
+    gift_model: Optional[str] = None
+    gift_background: Optional[str] = None
+    rule_type: AlertRuleTypeEnum
+    threshold: Decimal
+    currency: CurrencyEnum
+    user_id: int
+    auto_delete_after_trigger: bool = False
+
+
+class AlertUpdate(BaseModel):
+    """Обновление алерта"""
+    is_active: Optional[bool] = None
+    threshold: Optional[Decimal] = None
+    auto_delete_after_trigger: Optional[bool] = None
 
 
 # Схемы для портфеля
@@ -200,6 +244,8 @@ class PortfolioSummary(BaseModel):
     pnl_percentage: Decimal
     positions_count: int
     assets_count: int
+    closed_positions_count: int = 0
+    total_realized_pnl: Decimal = Decimal('0')
     base_currency: CurrencyEnum
 
 

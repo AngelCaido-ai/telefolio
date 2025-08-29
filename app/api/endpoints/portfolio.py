@@ -10,7 +10,7 @@ from app.database.base import get_db
 from app.database.models import User, Position
 from app.api.schemas import (
     PortfolioSummary, PortfolioDetails, PositionPnL,
-    Position as PositionSchema, PositionCreate
+    Position as PositionSchema, PositionCreate, PositionCloseRequest, PositionCloseResponse
 )
 from app.core.portfolio import PortfolioCalculator
 
@@ -41,6 +41,8 @@ async def get_portfolio_summary(
         pnl_percentage=portfolio_data['pnl_percentage'],
         positions_count=summary_data['positions_count'],
         assets_count=summary_data['assets_count'],
+        closed_positions_count=summary_data['closed_positions_count'],
+        total_realized_pnl=summary_data['total_realized_pnl'],
         base_currency=user.base_currency
     )
 
@@ -87,6 +89,8 @@ async def get_portfolio_details(
         pnl_percentage=portfolio_data['pnl_percentage'],
         positions_count=summary_data['positions_count'],
         assets_count=summary_data['assets_count'],
+        closed_positions_count=summary_data['closed_positions_count'],
+        total_realized_pnl=summary_data['total_realized_pnl'],
         base_currency=user.base_currency
     )
     
@@ -185,12 +189,13 @@ async def delete_position(
     return {"message": "Позиция удалена"}
 
 
-@router.post("/positions/{position_id}/close")
+@router.post("/positions/{position_id}/close", response_model=PositionCloseResponse)
 async def close_position(
     position_id: int,
+    close_request: PositionCloseRequest,
     db: Session = Depends(get_db)
 ):
-    """Закрыть позицию"""
+    """Закрыть позицию с расчетом прибыли"""
     position = db.query(Position).filter(Position.id == position_id).first()
     if not position:
         raise HTTPException(
@@ -204,10 +209,111 @@ async def close_position(
             detail="Позиция уже закрыта"
         )
     
+    # Получаем пользователя для расчета прибыли
+    user = db.query(User).filter(User.id == position.user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    # Рассчитываем прибыль
+    calculator = PortfolioCalculator(db)
+    
+    # Конвертируем цену продажи в базовую валюту пользователя
+    sell_price_converted = await calculator.converter.convert(
+        close_request.sell_price,
+        close_request.sell_currency,
+        user.base_currency
+    )
+    
+    # Конвертируем цену покупки в базовую валюту пользователя
+    buy_price_converted = await calculator.converter.convert(
+        position.buy_price,
+        position.buy_currency,
+        user.base_currency
+    )
+    
+    # Рассчитываем общую стоимость покупки с комиссией
+    total_cost_with_fee = buy_price_converted * position.qty * (1 + position.fee_rate)
+    
+    # Рассчитываем общую стоимость продажи
+    total_sell_value = sell_price_converted * position.qty
+    
+    # Рассчитываем реализованную прибыль
+    realized_pnl = total_sell_value - total_cost_with_fee
+    
+    # Рассчитываем процент прибыли
+    pnl_percentage = Decimal('0')
+    if total_cost_with_fee > 0:
+        pnl_percentage = (realized_pnl / total_cost_with_fee) * 100
+    
+    # Обновляем позицию
     position.is_closed = True
     position.closed_at = datetime.now()
+    position.sell_price = close_request.sell_price
+    position.sell_currency = close_request.sell_currency
+    position.realized_pnl = realized_pnl
+    position.realized_pnl_currency = user.base_currency
+    
+    # Обновляем общую прибыль пользователя
+    user.total_realized_pnl += realized_pnl
+    user.total_realized_pnl_currency = user.base_currency
+    
+    # Обновляем заметку если предоставлена
+    if close_request.note:
+        position.note = close_request.note
     
     db.commit()
     db.refresh(position)
     
-    return PositionSchema.from_orm(position)
+    return PositionCloseResponse(
+        position=PositionSchema.from_orm(position),
+        realized_pnl=realized_pnl,
+        realized_pnl_currency=user.base_currency,
+        pnl_percentage=pnl_percentage
+    )
+
+
+@router.get("/profit/{user_id}")
+async def get_user_profit(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    """Получить общую прибыль пользователя от закрытых позиций"""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь не найден"
+        )
+    
+    # Получаем все закрытые позиции пользователя
+    closed_positions = db.query(Position).filter(
+        Position.user_id == user_id,
+        Position.is_closed == True
+    ).all()
+    
+    # Рассчитываем статистику
+    total_realized_pnl = user.total_realized_pnl or Decimal('0')
+    closed_positions_count = len(closed_positions)
+    
+    # Рассчитываем среднюю прибыль на позицию
+    avg_pnl_per_position = Decimal('0')
+    if closed_positions_count > 0:
+        avg_pnl_per_position = total_realized_pnl / closed_positions_count
+    
+    # Подсчитываем прибыльные и убыточные позиции
+    profitable_positions = sum(1 for pos in closed_positions if pos.realized_pnl and pos.realized_pnl > 0)
+    losing_positions = sum(1 for pos in closed_positions if pos.realized_pnl and pos.realized_pnl < 0)
+    
+    return {
+        "user_id": user_id,
+        "total_realized_pnl": total_realized_pnl,
+        "total_realized_pnl_currency": user.total_realized_pnl_currency.value,
+        "closed_positions_count": closed_positions_count,
+        "profitable_positions": profitable_positions,
+        "losing_positions": losing_positions,
+        "avg_pnl_per_position": avg_pnl_per_position,
+        "win_rate": (profitable_positions / closed_positions_count * 100) if closed_positions_count > 0 else 0
+    }

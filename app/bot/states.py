@@ -7,6 +7,7 @@ from aiogram.fsm.state import State, StatesGroup
 class AddPositionStates(StatesGroup):
     """Состояния добавления позиции"""
     waiting_for_asset = State()
+    waiting_for_telegram_link = State()  # Новое состояние для парсинга ссылки
     waiting_for_quantity = State()
     waiting_for_price = State()
     waiting_for_fee = State()
@@ -23,10 +24,13 @@ class EditPositionStates(StatesGroup):
 
 class CreateAlertStates(StatesGroup):
     """Состояния создания алерта"""
-    waiting_for_asset = State()
+    waiting_for_creation_method = State()  # Выбор способа создания: ссылка или вручную
+    waiting_for_telegram_link = State()    # Ввод ссылки на подарок
+    waiting_for_asset = State()            # Ввод параметров актива вручную
     waiting_for_rule_type = State()
     waiting_for_threshold = State()
     waiting_for_currency = State()
+    waiting_for_auto_delete = State()
     confirmation = State()
 
 
@@ -34,4 +38,12 @@ class SettingsStates(StatesGroup):
     """Состояния настроек"""
     waiting_for_base_currency = State()
     waiting_for_fee_rate = State()
+    confirmation = State()
+
+
+class ClosePositionStates(StatesGroup):
+    """Состояния закрытия позиции"""
+    waiting_for_sell_price = State()
+    waiting_for_sell_currency = State()
+    waiting_for_note = State()
     confirmation = State()

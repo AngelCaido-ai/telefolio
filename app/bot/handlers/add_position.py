@@ -13,6 +13,8 @@ from app.database.base import get_db
 from app.database.models import User, Position, Asset, Currency, AssetType, AssetDomain
 from app.bot.keyboards import get_main_menu, get_currency_keyboard, get_confirmation_keyboard
 from app.bot.states import AddPositionStates
+from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
+from app.bot.utils.asset_creator import find_asset_from_link_data, format_asset_info
 
 router = Router()
 
@@ -52,7 +54,7 @@ async def start_add_position(message: Message, state: FSMContext):
             text += f"   🎨 Модель: {gift_model}\n"
             text += f"   🖼️ Фон: {gift_background}\n\n"
         
-        text += "💡 <i>Введите номер актива или название подарка для поиска:</i>"
+        text += "💡 <i>Введите номер актива, название подарка для поиска или ссылку на Telegram NFT подарок:</i>"
         
         await message.answer(text, parse_mode="HTML")
         await state.set_state(AddPositionStates.waiting_for_asset)
@@ -70,6 +72,58 @@ async def process_asset_selection(message: Message, state: FSMContext):
     
     try:
         search_query = message.text.strip()
+        
+        # Проверяем, является ли ввод ссылкой на Telegram NFT
+        if is_telegram_nft_link(search_query):
+            await message.answer("🔍 Парсинг ссылки на подарок...")
+            
+            # Парсим ссылку
+            link_data = await parse_telegram_link(search_query)
+            if not link_data:
+                await message.answer("❌ Не удалось распарсить ссылку на подарок. Проверьте формат ссылки.")
+                return
+            
+            # Ищем существующий актив
+            asset = find_asset_from_link_data(db, link_data)
+            
+            if not asset:
+                # Актив не найден в базе данных
+                asset_name = link_data.get('gift_name', 'Неизвестный подарок')
+                model = link_data.get('model', 'Не указано')
+                backdrop = link_data.get('backdrop', 'Не указано')
+                
+                await message.answer(
+                    f"❌ <b>Актив не найден</b>\n\n"
+                    f"🎁 <b>Подарок:</b> {asset_name}\n"
+                    f"🎨 <b>Модель:</b> {model}\n"
+                    f"🖼️ <b>Фон:</b> {backdrop}\n\n"
+                    f"Указанный подарок не найден в базе данных.\n"
+                    f"Проверьте правильность ссылки или добавьте подарок в каталог.\n\n"
+                    f"Попробуйте выбрать актив из списка или вернитесь в главное меню.",
+                    parse_mode="HTML",
+                    reply_markup=get_main_menu()
+                )
+                await state.clear()
+                return
+            
+            # Сохраняем данные актива в состоянии
+            await state.update_data(
+                asset_id=asset.id, 
+                asset_name=asset.name,
+                telegram_link=search_query,
+                link_data=link_data
+            )
+            
+            # Показываем информацию о найденном подарке
+            asset_info = format_asset_info(asset)
+            await message.answer(
+                f"✅ <b>Найден подарок по ссылке:</b>\n\n"
+                f"{asset_info}\n\n"
+                f"📦 Введите количество:",
+                parse_mode="HTML"
+            )
+            await state.set_state(AddPositionStates.waiting_for_quantity)
+            return
         
         # Проверяем, не является ли ввод номером из списка
         data = await state.get_data()
@@ -265,6 +319,13 @@ async def process_fee_input(message: Message, state: FSMContext):
                 f"🎁 <b>Название подарка:</b> {gift_name}\n"
                 f"🎨 <b>Модель подарка:</b> {gift_model}\n"
                 f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
+            )
+            
+            # Добавляем информацию о ссылке, если она была использована
+            if 'telegram_link' in data:
+                confirmation_text += f"🔗 <b>Источник:</b> <a href='{data['telegram_link']}'>Telegram NFT</a>\n"
+            
+            confirmation_text += (
                 f"📦 <b>Количество:</b> {data['quantity']}\n"
                 f"💰 <b>Цена покупки:</b> {data['price']} Stars\n"
                 f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
@@ -318,17 +379,25 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
         gift_model = asset.gift_model or "Не указано"
         gift_background = asset.gift_background or "Не указано"
         
-        await callback.message.edit_text(
+        success_text = (
             f"✅ <b>Позиция успешно добавлена!</b>\n\n"
             f"🎁 <b>Название подарка:</b> {gift_name}\n"
             f"🎨 <b>Модель подарка:</b> {gift_model}\n"
             f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
+        )
+        
+        # Добавляем информацию о ссылке, если она была использована
+        if 'telegram_link' in data:
+            success_text += f"🔗 <b>Источник:</b> <a href='{data['telegram_link']}'>Telegram NFT</a>\n"
+        
+        success_text += (
             f"📦 <b>Количество:</b> {data['quantity']}\n"
             f"💰 <b>Цена:</b> {data['price']} Stars\n"
             f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
-            f"📊 Используйте \"📊 Портфель\" для просмотра всех позиций",
-            parse_mode="HTML"
+            f"📊 Используйте \"📊 Портфель\" для просмотра всех позиций"
         )
+        
+        await callback.message.edit_text(success_text, parse_mode="HTML")
         
         await state.clear()
         

@@ -74,11 +74,11 @@ celery_app.conf.update(
             'schedule': crontab(hour=2, minute=0),
         },
         
-        # Обновление цен из Portals API каждые 30 минут
-        'update-portals-prices': {
-            'task': 'update_portals_prices',
-            'schedule': crontab(minute='*/30'),
-        },
+        # Обновление цен из Portals API - запускается автоматически после завершения предыдущей задачи
+        # 'update-portals-prices': {
+        #     'task': 'update_portals_prices',
+        #     'schedule': crontab(minute='*/30'),
+        # },
         
         # Синхронизация активов с Portals API каждый час
         'sync-portals-assets': {

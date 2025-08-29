@@ -54,24 +54,47 @@ class PortalsService:
             
             data = response.json()
             
-            # Парсим результаты
+            # Парсим результаты из actions (как в giftfolio.py)
             nfts = []
-            for item in data.get('results', []):
-                nft = PortalsNFT(
-                    id=item.get('id'),
-                    external_collection_number=item.get('external_collection_number'),
-                    collection_name=item.get('collection_name', ''),
-                    model_name=item.get('model_name', ''),
-                    backdrop_name=item.get('backdrop_name', ''),
-                    price=Decimal(str(item.get('price', 0))),
-                    currency=item.get('currency', 'STARS'),
-                    status=item.get('status', ''),
-                    listed_at=item.get('listed_at'),
-                    model_rarity=item.get('model_rarity'),
-                    image_url=item.get('image_url'),
-                    metadata=item.get('metadata')
-                )
-                nfts.append(nft)
+            actions = data.get('actions', [])
+            
+            for action in actions:
+                if 'nft' in action:
+                    nft_data = action['nft']
+                    
+                    # Извлекаем атрибуты модели и фона
+                    model_name = ''
+                    backdrop_name = ''
+                    collection_name = ''
+                    
+                    if 'attributes' in nft_data:
+                        for attr in nft_data['attributes']:
+                            if attr.get('type') == 'model':
+                                model_name = attr.get('value', '')
+                            elif attr.get('type') == 'backdrop':
+                                backdrop_name = attr.get('value', '')
+                    
+                    # Получаем название коллекции
+                    collection_name = nft_data.get('name', '').split(' ')[0] if nft_data.get('name') else ''
+                    
+                    # Получаем цену из action
+                    price = Decimal(str(action.get('amount', 0)))
+                    
+                    nft = PortalsNFT(
+                        id=nft_data.get('id', ''),
+                        external_collection_number=nft_data.get('external_collection_number', 0),
+                        collection_name=collection_name,
+                        model_name=model_name,
+                        backdrop_name=backdrop_name,
+                        price=price,
+                        currency="STARS",
+                        status=nft_data.get('status', 'unlisted'),
+                        listed_at=None,
+                        model_rarity=None,
+                        image_url=nft_data.get('photo_url'),
+                        metadata=nft_data
+                    )
+                    nfts.append(nft)
             
             # Определяем есть ли еще результаты
             total_count = data.get('total_count', len(nfts))
@@ -79,7 +102,7 @@ class PortalsService:
             next_offset = search_request.offset + len(nfts) if has_more else None
             
             result = PortalsSearchResponse(
-                results=nfts,
+                actions=data.get('actions', []),
                 total_count=total_count,
                 has_more=has_more,
                 next_offset=next_offset

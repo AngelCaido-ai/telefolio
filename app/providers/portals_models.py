@@ -11,7 +11,7 @@ class PortalsNFT(BaseModel):
     """Модель NFT подарка из Portals API"""
     model_config = {"protected_namespaces": ()}
     
-    id: int
+    id: str  # ID может быть как integer, так и UUID строкой
     external_collection_number: int
     collection_name: str
     model_name: str
@@ -93,19 +93,27 @@ class PortalsSearchResponse(BaseModel):
         """Извлекаем NFT из действий или результатов"""
         nfts = []
         
-        # Обрабатываем actions (новая структура)
+        # Обрабатываем actions (основная структура)
         if self.actions:
             for action in self.actions:
                 if 'nft' in action:
                     nft_data = action['nft']
+                    
+                    # Извлекаем атрибуты модели и фона
+                    model_name = self._extract_attribute(nft_data, 'model')
+                    backdrop_name = self._extract_attribute(nft_data, 'backdrop')
+                    
+                    # Получаем название коллекции из имени NFT
+                    collection_name = nft_data.get('name', '').split(' ')[0] if nft_data.get('name') else ''
+                    
                     # Преобразуем данные NFT в нашу модель
                     nft = PortalsNFT(
                         id=nft_data.get('id', ''),
                         external_collection_number=nft_data.get('external_collection_number', 0),
-                        collection_name=nft_data.get('name', ''),
-                        model_name=self._extract_attribute(nft_data, 'model'),
-                        backdrop_name=self._extract_attribute(nft_data, 'backdrop'),
-                        price=Decimal(action.get('amount', '0')),
+                        collection_name=collection_name,
+                        model_name=model_name,
+                        backdrop_name=backdrop_name,
+                        price=Decimal(str(action.get('amount', '0'))),
                         currency="STARS",
                         status=nft_data.get('status', 'unlisted'),
                         listed_at=None,  # Можно извлечь из created_at если нужно
@@ -115,7 +123,7 @@ class PortalsSearchResponse(BaseModel):
                     )
                     nfts.append(nft)
         
-        # Обрабатываем results (старая структура)
+        # Обрабатываем results (fallback структура)
         elif self.results:
             for result in self.results:
                 # Предполагаем, что result уже содержит данные NFT
@@ -125,7 +133,7 @@ class PortalsSearchResponse(BaseModel):
                     collection_name=result.get('collection_name', ''),
                     model_name=result.get('model_name', ''),
                     backdrop_name=result.get('backdrop_name', ''),
-                    price=Decimal(result.get('price', '0')),
+                    price=Decimal(str(result.get('price', '0'))),
                     currency=result.get('currency', 'STARS'),
                     status=result.get('status', 'unlisted'),
                     listed_at=result.get('listed_at'),
