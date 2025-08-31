@@ -176,7 +176,7 @@ async def export_to_png(callback: CallbackQuery):
         if top_positions:
             asset_names = [pos['asset_name'][:15] + '...' if len(pos['asset_name']) > 15 
                           else pos['asset_name'] for pos in top_positions]
-            values = [pos['current_value'] for pos in top_positions]
+            values = [float(pos['current_value']) for pos in top_positions]  # Конвертируем в float
             colors = ['green' if pos['pnl'] > 0 else 'red' if pos['pnl'] < 0 else 'gray' 
                      for pos in top_positions]
             
@@ -191,7 +191,7 @@ async def export_to_png(callback: CallbackQuery):
                         f'{value:.2f}', va='center', fontsize=8)
         
         # График 2: Распределение PnL
-        pnl_data = [pos['pnl'] for pos in top_positions]
+        pnl_data = [float(pos['pnl']) for pos in top_positions]  # Конвертируем в float
         pnl_names = [pos['asset_name'][:15] + '...' if len(pos['asset_name']) > 15 
                     else pos['asset_name'] for pos in top_positions]
         
@@ -223,9 +223,9 @@ async def export_to_png(callback: CallbackQuery):
         file = BufferedInputFile(img_buffer.getvalue(), filename=filename)
         
         # Добавляем статистику в подпись
-        total_value = portfolio_data['total_value']
-        unrealized_pnl = portfolio_data['unrealized_pnl']
-        pnl_percentage = portfolio_data['pnl_percentage']
+        total_value = float(portfolio_data['total_value'])  # Конвертируем в float
+        unrealized_pnl = float(portfolio_data['unrealized_pnl'])  # Конвертируем в float
+        pnl_percentage = float(portfolio_data['pnl_percentage'])  # Конвертируем в float
         
         caption = f"📊 <b>График портфеля</b>\n\n"
         caption += f"💰 Общая стоимость: {total_value:.2f} {user.base_currency.value}\n"
