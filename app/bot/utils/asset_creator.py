@@ -16,13 +16,13 @@ def find_asset_from_link_data(db: Session, link_data: dict) -> Asset:
     Returns:
         Объект Asset или None если не найден
     """
-    gift_name = link_data.get('gift_name')
+    collection_name = link_data.get('collection_name')  # Используем collection_name без ID
     model = link_data.get('model')
     backdrop = link_data.get('backdrop')
     
-    # Ищем существующий актив по gift_name
+    # Ищем существующий актив по collection_name (без ID)
     existing_asset = db.query(Asset).filter(
-        Asset.gift_name == gift_name,
+        Asset.gift_name == collection_name,
         Asset.is_active == True
     ).first()
     

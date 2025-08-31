@@ -90,13 +90,13 @@ async def process_gift_name_selection(message: Message, state: FSMContext):
             
             if not asset:
                 # Актив не найден в базе данных
-                asset_name = link_data.get('gift_name', 'Неизвестный подарок')
+                collection_name = link_data.get('collection_name', 'Неизвестный подарок')
                 model = link_data.get('model', 'Не указано')
                 backdrop = link_data.get('backdrop', 'Не указано')
                 
                 await message.answer(
                     f"❌ <b>Актив не найден</b>\n\n"
-                    f"🎁 <b>Подарок:</b> {asset_name}\n"
+                    f"🎁 <b>Подарок:</b> {collection_name}\n"
                     f"🎨 <b>Модель:</b> {model}\n"
                     f"🖼️ <b>Фон:</b> {backdrop}\n\n"
                     f"Указанный подарок не найден в базе данных.\n"
@@ -311,13 +311,13 @@ async def process_asset_selection(message: Message, state: FSMContext):
             
             if not asset:
                 # Актив не найден в базе данных
-                asset_name = link_data.get('gift_name', 'Неизвестный подарок')
+                collection_name = link_data.get('collection_name', 'Неизвестный подарок')
                 model = link_data.get('model', 'Не указано')
                 backdrop = link_data.get('backdrop', 'Не указано')
                 
                 await message.answer(
                     f"❌ <b>Актив не найден</b>\n\n"
-                    f"🎁 <b>Подарок:</b> {asset_name}\n"
+                    f"🎁 <b>Подарок:</b> {collection_name}\n"
                     f"🎨 <b>Модель:</b> {model}\n"
                     f"🖼️ <b>Фон:</b> {backdrop}\n\n"
                     f"Указанный подарок не найден в базе данных.\n"
@@ -504,11 +504,14 @@ async def process_price_input(message: Message, state: FSMContext):
                 f"\n📦 <b>Количество:</b> {data['quantity']}\n"
                 f"💰 <b>Цена покупки:</b> {data['price']} Stars\n"
                 f"💵 <b>Общая стоимость:</b> {data['quantity'] * data['price']:.2f} Stars\n\n"
-                f"✅ Нажмите /confirm для подтверждения\n"
-                f"❌ Нажмите /cancel для отмены"
+                f"Подтвердите добавление позиции:"
             )
             
-            await message.answer(confirmation_text, parse_mode="HTML")
+            await message.answer(
+                confirmation_text, 
+                parse_mode="HTML",
+                reply_markup=get_confirmation_keyboard("add_position")
+            )
             await state.set_state(AddPositionStates.confirmation)
             
         finally:
@@ -574,8 +577,25 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
         await state.clear()
         
     except Exception as e:
+        import traceback
+        print(f"❌ Ошибка при добавлении позиции: {e}")
+        print(f"❌ Детали ошибки: {traceback.format_exc()}")
+        
+        # Отправляем сообщение об ошибке пользователю
+        await callback.message.edit_text(
+            f"❌ <b>Ошибка при добавлении позиции</b>\n\n"
+            f"Произошла ошибка при сохранении позиции в базу данных.\n"
+            f"Попробуйте еще раз или обратитесь к администратору.\n\n"
+            f"Выберите действие из меню:",
+            parse_mode="HTML",
+            reply_markup=get_main_menu()
+        )
+        
+        # Отвечаем на callback
         await callback.answer("❌ Ошибка при сохранении позиции")
+        
         db.rollback()
+        await state.clear()
     finally:
         db.close()
 
@@ -589,6 +609,82 @@ async def cancel_add_position(callback: CallbackQuery, state: FSMContext):
         reply_markup=get_main_menu()
     )
     await state.clear()
+
+
+@router.message(Command("confirm"))
+async def confirm_add_position_command(message: Message, state: FSMContext):
+    """Подтверждение добавления позиции по команде"""
+    current_state = await state.get_state()
+    if current_state == AddPositionStates.confirmation:
+        # Выполняем ту же логику, что и в confirm_add_position, но для Message
+        db: Session = next(get_db())
+        
+        try:
+            data = await state.get_data()
+            
+            # Получаем данные актива
+            asset = db.query(Asset).filter(Asset.id == data['asset_id']).first()
+            if not asset:
+                await message.answer("❌ Ошибка: актив не найден")
+                return
+            
+            # Создаём позицию с выбранным активом
+            position = Position(
+                user_id=data['user_id'],
+                asset_id=data['asset_id'],
+                qty=Decimal(str(data['quantity'])),
+                buy_price=Decimal(str(data['price'])),
+                buy_currency=Currency.STARS
+            )
+            
+            db.add(position)
+            db.commit()
+            
+            gift_name = asset.gift_name or "Не указано"
+            gift_model = asset.gift_model or "Не указано"
+            gift_background = asset.gift_background or "Не указано"
+            
+            success_text = (
+                f"✅ <b>Позиция успешно добавлена!</b>\n\n"
+                f"🎁 <b>Название подарка:</b> {gift_name}\n"
+                f"🎨 <b>Модель подарка:</b> {gift_model}\n"
+                f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
+            )
+            
+            # Добавляем информацию о ссылке, если она была использована
+            if 'telegram_link' in data:
+                success_text += f"🔗 <b>Источник:</b> <a href='{data['telegram_link']}'>Telegram NFT</a>\n"
+            
+            success_text += (
+                f"📦 <b>Количество:</b> {data['quantity']}\n"
+                f"💰 <b>Цена:</b> {data['price']} Stars\n"
+                f"💵 <b>Общая стоимость:</b> {data['quantity'] * data['price']:.2f} Stars\n\n"
+                f"📊 Используйте \"📊 Портфель\" для просмотра всех позиций"
+            )
+            
+            await message.answer(success_text, parse_mode="HTML")
+            await state.clear()
+            
+        except Exception as e:
+            import traceback
+            print(f"❌ Ошибка при добавлении позиции (команда): {e}")
+            print(f"❌ Детали ошибки: {traceback.format_exc()}")
+            
+            await message.answer(
+                f"❌ <b>Ошибка при добавлении позиции</b>\n\n"
+                f"Произошла ошибка при сохранении позиции в базу данных.\n"
+                f"Попробуйте еще раз или обратитесь к администратору.\n\n"
+                f"Выберите действие из меню:",
+                parse_mode="HTML",
+                reply_markup=get_main_menu()
+            )
+            
+            db.rollback()
+            await state.clear()
+        finally:
+            db.close()
+    else:
+        await message.answer("❌ Нет активного процесса подтверждения позиции")
 
 
 @router.message(Command("cancel"))
