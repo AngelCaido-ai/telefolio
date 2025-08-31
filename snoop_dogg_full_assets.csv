@@ -1,4 +1,4 @@
-type,domain,gift_name,gift_model,gift_background,rarity,price,currency,source
+дtype,domain,gift_name,gift_model,gift_background,rarity,price,currency,source
 GIFT,OFFCHAIN_STARS,Snoop Dogg,Funky Homie,Desert Sand,Rare,175,STARS,manual
 GIFT,OFFCHAIN_STARS,Snoop Dogg,Funky Homie,Steel Grey,Rare,175,STARS,manual
 GIFT,OFFCHAIN_STARS,Snoop Dogg,Funky Homie,Grape,Rare,175,STARS,manual

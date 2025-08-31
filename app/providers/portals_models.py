@@ -73,6 +73,8 @@ class PortalsSearchRequest(BaseModel):
             params["status"] = self.status
         if self.sort_by:
             params["sort_by"] = self.sort_by
+        if self.action_types:
+            params["action_types"] = self.action_types
             
         return params
 

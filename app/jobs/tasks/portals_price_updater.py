@@ -74,7 +74,7 @@ def update_portals_prices():
                     filter_by_models=asset.gift_model,
                     filter_by_backdrops=asset.gift_background,
                     limit=20,  # Стандартный лимит
-                    action_types="buy"
+                    action_types="buy"  # Получаем только buy действия
                 )
                 
                 search_response = asyncio.run(portals_service.search_nfts(search_request))

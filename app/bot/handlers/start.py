@@ -41,10 +41,12 @@ async def cmd_start(message: Message):
                 "Выберите действие из меню ниже:"
             )
         else:
+            base_currency_display = user.base_currency.value if user.base_currency else "USD"
+            fee_rate_display = float(user.default_fee_rate) if user.default_fee_rate else 0.05
             welcome_text = (
                 f"👋 С возвращением!\n\n"
-                f"💰 Базовая валюта: {user.base_currency.value}\n"
-                f"📊 Комиссия по умолчанию: {float(user.default_fee_rate):.2%}\n\n"
+                f"💰 Базовая валюта: {base_currency_display}\n"
+                f"📊 Комиссия по умолчанию: {fee_rate_display:.2%}\n\n"
                 "Выберите действие из меню:"
             )
         
@@ -54,6 +56,11 @@ async def cmd_start(message: Message):
         )
         
     except Exception as e:
+        # Логируем ошибку для диагностики
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Ошибка в обработчике /start для пользователя {message.from_user.id}: {str(e)}", exc_info=True)
+        
         await message.answer(
             "❌ Произошла ошибка при запуске. Попробуйте позже."
         )
