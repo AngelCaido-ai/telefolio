@@ -42,6 +42,12 @@ class SettingsStates(StatesGroup):
     confirmation = State()
 
 
+class ResetStates(StatesGroup):
+    """Состояния сброса данных"""
+    confirm_reset_stats = State()
+    confirm_reset_portfolio = State()
+
+
 class ClosePositionStates(StatesGroup):
     """Состояния закрытия позиции"""
     waiting_for_sell_price = State()
