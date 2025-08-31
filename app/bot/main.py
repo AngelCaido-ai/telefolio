@@ -8,7 +8,7 @@ from aiogram.fsm.storage.redis import RedisStorage
 from redis.asyncio import Redis
 
 from config import settings
-from app.bot.handlers import start, portfolio, add_position, alerts, settings as settings_handlers
+from app.bot.handlers import start, portfolio, add_position, alerts, settings as settings_handlers, export
 from app.database.base import engine, Base
 
 # Настройка логирования
@@ -40,6 +40,7 @@ async def main():
     dp.include_router(add_position.router)
     dp.include_router(alerts.router)
     dp.include_router(settings_handlers.router)
+    dp.include_router(export.router)
     
     logger.info("Бот запущен")
     
