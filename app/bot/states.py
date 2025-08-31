@@ -13,7 +13,6 @@ class AddPositionStates(StatesGroup):
     waiting_for_telegram_link = State()  # Новое состояние для парсинга ссылки
     waiting_for_quantity = State()
     waiting_for_price = State()
-    waiting_for_fee = State()
     confirmation = State()
 
 
@@ -40,7 +39,6 @@ class CreateAlertStates(StatesGroup):
 class SettingsStates(StatesGroup):
     """Состояния настроек"""
     waiting_for_base_currency = State()
-    waiting_for_fee_rate = State()
     confirmation = State()
 
 

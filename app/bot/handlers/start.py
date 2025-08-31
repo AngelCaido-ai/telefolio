@@ -42,11 +42,9 @@ async def cmd_start(message: Message):
             )
         else:
             base_currency_display = user.base_currency.value if user.base_currency else "USD"
-            fee_rate_display = float(user.default_fee_rate) if user.default_fee_rate else 0.05
             welcome_text = (
                 f"👋 С возвращением!\n\n"
-                f"💰 Базовая валюта: {base_currency_display}\n"
-                f"📊 Комиссия по умолчанию: {fee_rate_display:.2%}\n\n"
+                f"💰 Базовая валюта: {base_currency_display}\n\n"
                 "Выберите действие из меню:"
             )
         

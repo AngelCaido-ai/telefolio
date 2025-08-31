@@ -82,24 +82,24 @@ class PortfolioCalculator:
             target_currency
         )
         
-        # Рассчитываем общую стоимость с комиссией
-        total_cost_with_fee = buy_price_converted * position.qty * (1 + position.fee_rate)
+        # Рассчитываем общую стоимость (цена уже включает комиссию)
+        total_cost = buy_price_converted * position.qty
         
         # Текущая стоимость позиции
         current_value = current_price * position.qty
         
         # PnL
-        pnl = current_value - total_cost_with_fee
+        pnl = current_value - total_cost
         
         # Процент PnL
         pnl_percentage = Decimal('0')
-        if total_cost_with_fee > 0:
-            pnl_percentage = (pnl / total_cost_with_fee) * 100
+        if total_cost > 0:
+            pnl_percentage = (pnl / total_cost) * 100
         
         return {
             'current_price': current_price,
             'current_value': current_value,
-            'total_cost': total_cost_with_fee,
+            'total_cost': total_cost,
             'pnl': pnl,
             'pnl_percentage': pnl_percentage
         }

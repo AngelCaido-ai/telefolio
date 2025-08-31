@@ -272,7 +272,7 @@ async def position_details(callback: CallbackQuery):
             text += f"📦 <b>Количество:</b> {float(position.qty)}\n"
             text += f"💰 <b>Цена покупки:</b> {float(position.buy_price)} {position.buy_currency.value}\n"
             text += f"💵 <b>Цена продажи:</b> {float(position.sell_price)} {position.sell_currency.value}\n"
-            text += f"💸 <b>Комиссия:</b> {float(position.fee_rate):.2%}\n"
+
             text += f"📅 <b>Дата покупки:</b> {position.opened_at.strftime('%d.%m.%Y %H:%M')}\n"
             text += f"📅 <b>Дата закрытия:</b> {position.closed_at.strftime('%d.%m.%Y %H:%M')}\n\n"
             
@@ -282,7 +282,7 @@ async def position_details(callback: CallbackQuery):
                 text += f"{emoji} <b>Реализованная прибыль:</b> {position.realized_pnl:.2f} {position.realized_pnl_currency.value}\n"
                 
                 # Рассчитываем процент прибыли
-                total_cost = float(position.buy_price) * float(position.qty) * (1 + float(position.fee_rate))
+                total_cost = float(position.buy_price) * float(position.qty)
                 pnl_percentage = (float(position.realized_pnl) / total_cost) * 100 if total_cost > 0 else 0
                 text += f"📈 <b>Изменение:</b> {pnl_percentage:.2f}%"
         else:
@@ -293,7 +293,7 @@ async def position_details(callback: CallbackQuery):
             text += f"🖼️ <b>Фон подарка:</b> {gift_background}\n"
             text += f"📦 <b>Количество:</b> {float(position.qty)}\n"
             text += f"💰 <b>Цена покупки:</b> {float(position.buy_price)} {position.buy_currency.value}\n"
-            text += f"💸 <b>Комиссия:</b> {float(position.fee_rate):.2%}\n"
+
             text += f"📅 <b>Дата покупки:</b> {position.opened_at.strftime('%d.%m.%Y %H:%M')}\n\n"
             
             text += f"📈 <b>Текущая цена:</b> {position_data['current_price']:.2f} {user.base_currency.value}\n"
@@ -442,10 +442,10 @@ async def process_close_note(message: Message, state: FSMContext):
             buy_price_converted = position.buy_price
         
         # Рассчитываем прибыль
-        total_cost_with_fee = buy_price_converted * position.qty * (1 + position.fee_rate)
+        total_cost = buy_price_converted * position.qty
         total_sell_value = sell_price_converted * position.qty
-        realized_pnl = total_sell_value - total_cost_with_fee
-        pnl_percentage = (realized_pnl / total_cost_with_fee) * 100 if total_cost_with_fee > 0 else 0
+        realized_pnl = total_sell_value - total_cost
+        pnl_percentage = (realized_pnl / total_cost) * 100 if total_cost > 0 else 0
         
         text = f"🔒 <b>Подтверждение закрытия позиции</b>\n\n"
         text += f"🎁 <b>Актив:</b> {position.asset.name}\n"
@@ -528,10 +528,10 @@ async def confirm_close_position(callback: CallbackQuery, state: FSMContext):
             buy_price_converted = position.buy_price
         
         # Рассчитываем прибыль
-        total_cost_with_fee = buy_price_converted * position.qty * (1 + position.fee_rate)
+        total_cost = buy_price_converted * position.qty
         total_sell_value = sell_price_converted * position.qty
-        realized_pnl = total_sell_value - total_cost_with_fee
-        pnl_percentage = (realized_pnl / total_cost_with_fee) * 100 if total_cost_with_fee > 0 else 0
+        realized_pnl = total_sell_value - total_cost
+        pnl_percentage = (realized_pnl / total_cost) * 100 if total_cost > 0 else 0
         
         # Обновляем позицию
         position.is_closed = True

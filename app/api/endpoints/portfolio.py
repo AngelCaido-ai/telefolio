@@ -234,19 +234,19 @@ async def close_position(
         user.base_currency
     )
     
-    # Рассчитываем общую стоимость покупки с комиссией
-    total_cost_with_fee = buy_price_converted * position.qty * (1 + position.fee_rate)
+    # Рассчитываем общую стоимость покупки (цена уже включает комиссию)
+    total_cost = buy_price_converted * position.qty
     
     # Рассчитываем общую стоимость продажи
     total_sell_value = sell_price_converted * position.qty
     
     # Рассчитываем реализованную прибыль
-    realized_pnl = total_sell_value - total_cost_with_fee
+    realized_pnl = total_sell_value - total_cost
     
     # Рассчитываем процент прибыли
     pnl_percentage = Decimal('0')
-    if total_cost_with_fee > 0:
-        pnl_percentage = (realized_pnl / total_cost_with_fee) * 100
+    if total_cost > 0:
+        pnl_percentage = (realized_pnl / total_cost) * 100
     
     # Обновляем позицию
     position.is_closed = True

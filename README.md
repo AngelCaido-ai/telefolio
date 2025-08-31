@@ -241,7 +241,6 @@ pytest
 Основные настройки в `config.py`:
 
 - `default_base_currency`: Базовая валюта по умолчанию
-- `default_fee_rate`: Комиссия по умолчанию
 - `price_cache_ttl`: TTL кеша цен
 - `alert_cooldown`: Период молчания алертов
 

@@ -474,55 +474,7 @@ async def process_price_input(message: Message, state: FSMContext):
         
         await state.update_data(price=float(price))
         
-        # Получаем данные пользователя для комиссии по умолчанию
-        db: Session = next(get_db())
-        try:
-            data = await state.get_data()
-            user = db.query(User).filter(User.id == data['user_id']).first()
-            default_fee = float(user.default_fee_rate) if user else 0.05
-            
-            await message.answer(
-                f"💰 Цена: <b>{price} Stars</b>\n\n"
-                f"💸 Комиссия по умолчанию: <b>{default_fee:.2%}</b>\n\n"
-                f"💸 Введите комиссию (например, 0.05 для 5%) или нажмите /skip для значения по умолчанию:",
-                parse_mode="HTML"
-            )
-            await state.set_state(AddPositionStates.waiting_for_fee)
-            
-        finally:
-            db.close()
-        
-    except Exception as e:
-        await message.answer("❌ Ошибка при обработке цены")
-
-
-@router.message(AddPositionStates.waiting_for_fee)
-async def process_fee_input(message: Message, state: FSMContext):
-    """Обработка ввода комиссии"""
-    try:
-        if message.text.strip().lower() == '/skip':
-            # Используем комиссию по умолчанию
-            db: Session = next(get_db())
-            try:
-                data = await state.get_data()
-                user = db.query(User).filter(User.id == data['user_id']).first()
-                fee_rate = float(user.default_fee_rate) if user else 0.05
-            finally:
-                db.close()
-        else:
-            fee_text = message.text.strip().replace(',', '.')
-            
-            try:
-                fee_rate = Decimal(fee_text)
-                if fee_rate < 0 or fee_rate > 1:
-                    raise ValueError("Комиссия должна быть от 0 до 1 (0-100%)")
-            except (InvalidOperation, ValueError):
-                await message.answer("❌ Некорректная комиссия. Введите число от 0 до 1 (например, 0.05 для 5%):")
-                return
-        
-        await state.update_data(fee_rate=float(fee_rate))
-        
-        # Показываем подтверждение
+        # Сразу переходим к подтверждению
         data = await state.get_data()
         
         # Получаем данные актива для отображения
@@ -549,26 +501,24 @@ async def process_fee_input(message: Message, state: FSMContext):
                 confirmation_text += f"🔗 <b>Источник:</b> <a href='{data['telegram_link']}'>Telegram NFT</a>\n"
             
             confirmation_text += (
-                f"📦 <b>Количество:</b> {data['quantity']}\n"
+                f"\n📦 <b>Количество:</b> {data['quantity']}\n"
                 f"💰 <b>Цена покупки:</b> {data['price']} Stars\n"
-                f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
-                f"💵 <b>Сумма покупки:</b> {data['quantity'] * data['price']:.2f} Stars\n"
-                f"💸 <b>Комиссия:</b> {data['quantity'] * data['price'] * data['fee_rate']:.2f} Stars\n"
-                f"💰 <b>Итого:</b> {data['quantity'] * data['price'] * (1 + data['fee_rate']):.2f} Stars\n\n"
-                f"✅ Все данные верны?"
+                f"💵 <b>Общая стоимость:</b> {data['quantity'] * data['price']:.2f} Stars\n\n"
+                f"✅ Нажмите /confirm для подтверждения\n"
+                f"❌ Нажмите /cancel для отмены"
             )
+            
+            await message.answer(confirmation_text, parse_mode="HTML")
+            await state.set_state(AddPositionStates.confirmation)
+            
         finally:
             db.close()
         
-        await message.answer(
-            confirmation_text,
-            parse_mode="HTML",
-            reply_markup=get_confirmation_keyboard("add_position")
-        )
-        await state.set_state(AddPositionStates.confirmation)
-        
     except Exception as e:
-        await message.answer("❌ Ошибка при обработке комиссии")
+        await message.answer("❌ Ошибка при обработке цены")
+
+
+
 
 
 @router.callback_query(F.data == "confirm_add_position")
@@ -591,8 +541,7 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
             asset_id=data['asset_id'],
             qty=Decimal(str(data['quantity'])),
             buy_price=Decimal(str(data['price'])),
-            buy_currency=Currency.STARS,
-            fee_rate=Decimal(str(data['fee_rate']))
+            buy_currency=Currency.STARS
         )
         
         db.add(position)
@@ -616,7 +565,7 @@ async def confirm_add_position(callback: CallbackQuery, state: FSMContext):
         success_text += (
             f"📦 <b>Количество:</b> {data['quantity']}\n"
             f"💰 <b>Цена:</b> {data['price']} Stars\n"
-            f"💸 <b>Комиссия:</b> {data['fee_rate']:.2%}\n\n"
+            f"💵 <b>Общая стоимость:</b> {data['quantity'] * data['price']:.2f} Stars\n\n"
             f"📊 Используйте \"📊 Портфель\" для просмотра всех позиций"
         )
         

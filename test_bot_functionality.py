@@ -31,8 +31,7 @@ def test_bot_functionality():
         if not test_user:
             test_user = User(
                 tg_id='test_user_123',
-                base_currency=Currency.EUR,
-                default_fee_rate=Decimal('0.05')
+                base_currency=Currency.USD
             )
             db.add(test_user)
             db.commit()
@@ -61,8 +60,7 @@ def test_bot_functionality():
                 asset_id=asset.id,
                 qty=Decimal('1.0'),
                 buy_price=Decimal('100.0'),
-                buy_currency=Currency.STARS,
-                fee_rate=Decimal('0.05')
+                buy_currency=Currency.STARS
             )
             db.add(position)
             db.commit()

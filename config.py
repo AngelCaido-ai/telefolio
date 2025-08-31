@@ -64,7 +64,7 @@ class Settings:
         self.secret_key = self.api_secret_key
         self.ton_api_key = os.getenv("TON_API_KEY")
         self.default_base_currency = "EUR"
-        self.default_fee_rate = 0.05  # 5%
+
         self.price_cache_ttl = 900  # 15 минут
         self.alert_cooldown = 3600  # 1 час
 

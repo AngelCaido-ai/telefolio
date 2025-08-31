@@ -50,7 +50,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     tg_id = Column(String, unique=True, index=True, nullable=False)
     base_currency = Column(SQLEnum(Currency), default=Currency.USD)
-    default_fee_rate = Column(Numeric(5, 4), default=PyDecimal('0.05'))  # 5%
+
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
     
@@ -138,7 +138,7 @@ class Position(Base):
     qty = Column(Numeric(18, 8), nullable=False)
     buy_price = Column(Numeric(18, 8), nullable=False)
     buy_currency = Column(SQLEnum(Currency), default=Currency.STARS)
-    fee_rate = Column(Numeric(5, 4), nullable=False)
+
     
     # Цена закрытия (для закрытых позиций)
     sell_price = Column(Numeric(18, 8), nullable=True)

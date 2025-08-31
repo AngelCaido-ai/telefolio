@@ -165,7 +165,6 @@ async def create_csv_report(user: User, export_type: str, db: Session) -> str:
                 'Количество': float(position.qty),
                 'Цена покупки': float(position.buy_price),
                 'Валюта покупки': position.buy_currency.value,
-                'Комиссия': f"{float(position.fee_rate):.2%}",
                 'Дата покупки': position.opened_at.strftime('%d.%m.%Y %H:%M'),
                 'Текущая цена': float(pnl_data['current_price']),
                 'Стоимость позиции': float(pnl_data['current_value']),

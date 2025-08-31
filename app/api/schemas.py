@@ -38,7 +38,7 @@ class AlertRuleTypeEnum(str, Enum):
 class UserBase(BaseModel):
     tg_id: str
     base_currency: CurrencyEnum = CurrencyEnum.USD
-    default_fee_rate: Decimal = Field(default=Decimal('0.05'), description="Комиссия по умолчанию")
+
 
 
 class UserCreate(UserBase):
@@ -97,7 +97,7 @@ class PositionBase(BaseModel):
     qty: Decimal = Field(description="Количество")
     buy_price: Decimal = Field(description="Цена покупки")
     buy_currency: CurrencyEnum = CurrencyEnum.STARS
-    fee_rate: Decimal = Field(description="Комиссия")
+
     note: Optional[str] = None
 
 
