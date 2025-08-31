@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.database.base import get_db
 from app.database.models import User, Position, Asset, Currency, AssetType, AssetDomain
-from app.bot.keyboards import get_main_menu, get_currency_keyboard, get_confirmation_keyboard
+from app.bot.keyboards import get_main_menu, get_currency_keyboard, get_confirmation_keyboard, get_gift_name_keyboard, get_gift_model_keyboard, get_gift_background_keyboard
 from app.bot.states import AddPositionStates
 from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
 from app.bot.utils.asset_creator import find_asset_from_link_data, format_asset_info
@@ -32,35 +32,258 @@ async def start_add_position(message: Message, state: FSMContext):
             await message.answer("❌ Пользователь не найден. Используйте /start")
             return
         
-        # Получаем список активных активов
-        assets = db.query(Asset).filter(Asset.is_active == True).all()
-        
-        if not assets:
-            await message.answer("❌ Нет доступных активов в каталоге")
-            return
-        
         # Сохраняем пользователя в состоянии
         await state.update_data(user_id=user.id)
         
-        # Показываем список активов с новыми полями
-        text = "🎁 <b>Выберите актив для добавления в портфель:</b>\n\n"
+        # Получаем уникальные названия подарков из активных активов
+        gift_names = db.query(Asset.gift_name).filter(
+            Asset.is_active == True,
+            Asset.gift_name.isnot(None),
+            Asset.gift_name != ""
+        ).distinct().all()
         
-        for i, asset in enumerate(assets[:10], 1):  # Показываем первые 10
-            gift_name = asset.gift_name or "Не указано"
-            gift_model = asset.gift_model or "Не указано"
-            gift_background = asset.gift_background or "Не указано"
-            
-            text += f"{i}. 🎁 <b>{gift_name}</b>\n"
-            text += f"   🎨 Модель: {gift_model}\n"
-            text += f"   🖼️ Фон: {gift_background}\n\n"
+        if not gift_names:
+            await message.answer("❌ Нет доступных подарков в каталоге")
+            return
         
-        text += "💡 <i>Введите номер актива, название подарка для поиска или ссылку на Telegram NFT подарок:</i>"
+        # Преобразуем в список строк
+        gift_names_list = [name[0] for name in gift_names if name[0]]
+        gift_names_list.sort()  # Сортируем по алфавиту
         
-        await message.answer(text, parse_mode="HTML")
-        await state.set_state(AddPositionStates.waiting_for_asset)
+        # Показываем клавиатуру с названиями подарков
+        text = "🎁 <b>Выберите название подарка:</b>\n\n"
+        text += "💡 <i>Выберите подарок из списка или введите ссылку на Telegram NFT подарок:</i>"
+        
+        await message.answer(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_name_keyboard(gift_names_list)
+        )
+        await state.set_state(AddPositionStates.waiting_for_gift_name)
         
     except Exception as e:
-        await message.answer("❌ Ошибка при загрузке активов")
+        await message.answer("❌ Ошибка при загрузке подарков")
+    finally:
+        db.close()
+
+
+@router.message(AddPositionStates.waiting_for_gift_name)
+async def process_gift_name_selection(message: Message, state: FSMContext):
+    """Обработка выбора названия подарка"""
+    db: Session = next(get_db())
+    
+    try:
+        search_query = message.text.strip()
+        
+        # Проверяем, является ли ввод ссылкой на Telegram NFT
+        if is_telegram_nft_link(search_query):
+            await message.answer("🔍 Парсинг ссылки на подарок...")
+            
+            # Парсим ссылку
+            link_data = await parse_telegram_link(search_query)
+            if not link_data:
+                await message.answer("❌ Не удалось распарсить ссылку на подарок. Проверьте формат ссылки.")
+                return
+            
+            # Ищем существующий актив
+            asset = find_asset_from_link_data(db, link_data)
+            
+            if not asset:
+                # Актив не найден в базе данных
+                asset_name = link_data.get('gift_name', 'Неизвестный подарок')
+                model = link_data.get('model', 'Не указано')
+                backdrop = link_data.get('backdrop', 'Не указано')
+                
+                await message.answer(
+                    f"❌ <b>Актив не найден</b>\n\n"
+                    f"🎁 <b>Подарок:</b> {asset_name}\n"
+                    f"🎨 <b>Модель:</b> {model}\n"
+                    f"🖼️ <b>Фон:</b> {backdrop}\n\n"
+                    f"Указанный подарок не найден в базе данных.\n"
+                    f"Проверьте правильность ссылки или добавьте подарок в каталог.\n\n"
+                    f"Попробуйте выбрать подарок из списка или вернитесь в главное меню.",
+                    parse_mode="HTML",
+                    reply_markup=get_main_menu()
+                )
+                await state.clear()
+                return
+            
+            # Сохраняем данные актива в состоянии
+            await state.update_data(
+                asset_id=asset.id, 
+                asset_name=asset.name,
+                telegram_link=search_query,
+                link_data=link_data
+            )
+            
+            # Показываем информацию о найденном подарке
+            asset_info = format_asset_info(asset)
+            await message.answer(
+                f"✅ <b>Найден подарок по ссылке:</b>\n\n"
+                f"{asset_info}\n\n"
+                f"📦 Введите количество:",
+                parse_mode="HTML"
+            )
+            await state.set_state(AddPositionStates.waiting_for_quantity)
+            return
+        
+        # Если это не ссылка, то это название подарка
+        # Сохраняем выбранное название подарка
+        await state.update_data(selected_gift_name=search_query)
+        
+        # Получаем доступные модели для выбранного подарка
+        gift_models = db.query(Asset.gift_model).filter(
+            Asset.is_active == True,
+            Asset.gift_name == search_query,
+            Asset.gift_model.isnot(None),
+            Asset.gift_model != ""
+        ).distinct().all()
+        
+        if not gift_models:
+            await message.answer(
+                f"❌ Для подарка '{search_query}' не найдено моделей.\n"
+                f"Попробуйте выбрать другой подарок или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Преобразуем в список строк
+        gift_models_list = [model[0] for model in gift_models if model[0]]
+        gift_models_list.sort()  # Сортируем по алфавиту
+        
+        # Показываем клавиатуру с моделями подарка
+        text = f"🎁 <b>Выбран подарок:</b> {search_query}\n\n"
+        text += "🎨 <b>Выберите модель подарка:</b>\n\n"
+        text += "💡 <i>Выберите модель из списка:</i>"
+        
+        await message.answer(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_model_keyboard(gift_models_list)
+        )
+        await state.set_state(AddPositionStates.waiting_for_gift_model)
+        
+    except Exception as e:
+        await message.answer("❌ Ошибка при обработке выбора подарка")
+    finally:
+        db.close()
+
+
+@router.message(AddPositionStates.waiting_for_gift_model)
+async def process_gift_model_selection(message: Message, state: FSMContext):
+    """Обработка выбора модели подарка"""
+    db: Session = next(get_db())
+    
+    try:
+        selected_model = message.text.strip()
+        data = await state.get_data()
+        selected_gift_name = data.get('selected_gift_name')
+        
+        if not selected_gift_name:
+            await message.answer("❌ Ошибка: не выбрано название подарка")
+            await state.clear()
+            return
+        
+        # Сохраняем выбранную модель
+        await state.update_data(selected_gift_model=selected_model)
+        
+        # Получаем доступные фоны для выбранного подарка и модели
+        gift_backgrounds = db.query(Asset.gift_background).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model == selected_model,
+            Asset.gift_background.isnot(None),
+            Asset.gift_background != ""
+        ).distinct().all()
+        
+        if not gift_backgrounds:
+            await message.answer(
+                f"❌ Для подарка '{selected_gift_name}' и модели '{selected_model}' не найдено фонов.\n"
+                f"Попробуйте выбрать другую модель или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Преобразуем в список строк
+        gift_backgrounds_list = [bg[0] for bg in gift_backgrounds if bg[0]]
+        gift_backgrounds_list.sort()  # Сортируем по алфавиту
+        
+        # Показываем клавиатуру с фонами подарка
+        text = f"🎁 <b>Подарок:</b> {selected_gift_name}\n"
+        text += f"🎨 <b>Модель:</b> {selected_model}\n\n"
+        text += "🖼️ <b>Выберите фон подарка:</b>\n\n"
+        text += "💡 <i>Выберите фон из списка:</i>"
+        
+        await message.answer(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_background_keyboard(gift_backgrounds_list)
+        )
+        await state.set_state(AddPositionStates.waiting_for_gift_background)
+        
+    except Exception as e:
+        await message.answer("❌ Ошибка при обработке выбора модели")
+    finally:
+        db.close()
+
+
+@router.message(AddPositionStates.waiting_for_gift_background)
+async def process_gift_background_selection(message: Message, state: FSMContext):
+    """Обработка выбора фона подарка"""
+    db: Session = next(get_db())
+    
+    try:
+        selected_background = message.text.strip()
+        data = await state.get_data()
+        selected_gift_name = data.get('selected_gift_name')
+        selected_gift_model = data.get('selected_gift_model')
+        
+        if not selected_gift_name or not selected_gift_model:
+            await message.answer("❌ Ошибка: не выбраны название подарка или модель")
+            await state.clear()
+            return
+        
+        # Ищем существующий актив с выбранными параметрами
+        asset = db.query(Asset).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model == selected_gift_model,
+            Asset.gift_background == selected_background
+        ).first()
+        
+        if not asset:
+            await message.answer(
+                f"❌ Актив не найден с параметрами:\n"
+                f"🎁 Подарок: {selected_gift_name}\n"
+                f"🎨 Модель: {selected_gift_model}\n"
+                f"🖼️ Фон: {selected_background}\n\n"
+                f"Попробуйте выбрать другие параметры или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Сохраняем данные актива в состоянии
+        await state.update_data(
+            asset_id=asset.id, 
+            asset_name=asset.name
+        )
+        
+        # Показываем информацию о выбранном подарке
+        await message.answer(
+            f"✅ <b>Выбран актив:</b>\n\n"
+            f"🎁 <b>Название подарка:</b> {selected_gift_name}\n"
+            f"🎨 <b>Модель подарка:</b> {selected_gift_model}\n"
+            f"🖼️ <b>Фон подарка:</b> {selected_background}\n\n"
+            f"📦 Введите количество:",
+            parse_mode="HTML"
+        )
+        await state.set_state(AddPositionStates.waiting_for_quantity)
+        
+    except Exception as e:
+        await message.answer("❌ Ошибка при обработке выбора фона")
     finally:
         db.close()
 
@@ -432,3 +655,290 @@ async def cancel_add_position_command(message: Message, state: FSMContext):
         await state.clear()
     else:
         await message.answer("❌ Нет активного процесса добавления позиции")
+
+
+# Обработчики callback-кнопок для выбора подарков
+@router.callback_query(F.data.startswith("select_gift_name_"))
+async def handle_gift_name_selection(callback: CallbackQuery, state: FSMContext):
+    """Обработка выбора названия подарка через callback"""
+    gift_name = callback.data.replace("select_gift_name_", "")
+    
+    # Сохраняем выбранное название подарка
+    await state.update_data(selected_gift_name=gift_name)
+    
+    # Получаем доступные модели для выбранного подарка
+    db: Session = next(get_db())
+    try:
+        gift_models = db.query(Asset.gift_model).filter(
+            Asset.is_active == True,
+            Asset.gift_name == gift_name,
+            Asset.gift_model.isnot(None),
+            Asset.gift_model != ""
+        ).distinct().all()
+        
+        if not gift_models:
+            await callback.message.edit_text(
+                f"❌ Для подарка '{gift_name}' не найдено моделей.\n"
+                f"Попробуйте выбрать другой подарок или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Преобразуем в список строк
+        gift_models_list = [model[0] for model in gift_models if model[0]]
+        gift_models_list.sort()  # Сортируем по алфавиту
+        
+        # Показываем клавиатуру с моделями подарка
+        text = f"🎁 <b>Выбран подарок:</b> {gift_name}\n\n"
+        text += "🎨 <b>Выберите модель подарка:</b>\n\n"
+        text += "💡 <i>Выберите модель из списка:</i>"
+        
+        await callback.message.edit_text(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_model_keyboard(gift_models_list)
+        )
+        await state.set_state(AddPositionStates.waiting_for_gift_model)
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при обработке выбора подарка")
+    finally:
+        db.close()
+
+
+@router.callback_query(F.data.startswith("select_gift_model_"))
+async def handle_gift_model_selection(callback: CallbackQuery, state: FSMContext):
+    """Обработка выбора модели подарка через callback"""
+    gift_model = callback.data.replace("select_gift_model_", "")
+    data = await state.get_data()
+    selected_gift_name = data.get('selected_gift_name')
+    
+    if not selected_gift_name:
+        await callback.message.edit_text("❌ Ошибка: не выбрано название подарка")
+        await state.clear()
+        return
+    
+    # Сохраняем выбранную модель
+    await state.update_data(selected_gift_model=gift_model)
+    
+    # Получаем доступные фоны для выбранного подарка и модели
+    db: Session = next(get_db())
+    try:
+        gift_backgrounds = db.query(Asset.gift_background).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model == gift_model,
+            Asset.gift_background.isnot(None),
+            Asset.gift_background != ""
+        ).distinct().all()
+        
+        if not gift_backgrounds:
+            await callback.message.edit_text(
+                f"❌ Для подарка '{selected_gift_name}' и модели '{gift_model}' не найдено фонов.\n"
+                f"Попробуйте выбрать другую модель или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Преобразуем в список строк
+        gift_backgrounds_list = [bg[0] for bg in gift_backgrounds if bg[0]]
+        gift_backgrounds_list.sort()  # Сортируем по алфавиту
+        
+        # Показываем клавиатуру с фонами подарка
+        text = f"🎁 <b>Подарок:</b> {selected_gift_name}\n"
+        text += f"🎨 <b>Модель:</b> {gift_model}\n\n"
+        text += "🖼️ <b>Выберите фон подарка:</b>\n\n"
+        text += "💡 <i>Выберите фон из списка:</i>"
+        
+        await callback.message.edit_text(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_background_keyboard(gift_backgrounds_list)
+        )
+        await state.set_state(AddPositionStates.waiting_for_gift_background)
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при обработке выбора модели")
+    finally:
+        db.close()
+
+
+@router.callback_query(F.data.startswith("select_gift_background_"))
+async def handle_gift_background_selection(callback: CallbackQuery, state: FSMContext):
+    """Обработка выбора фона подарка через callback"""
+    gift_background = callback.data.replace("select_gift_background_", "")
+    data = await state.get_data()
+    selected_gift_name = data.get('selected_gift_name')
+    selected_gift_model = data.get('selected_gift_model')
+    
+    if not selected_gift_name or not selected_gift_model:
+        await callback.message.edit_text("❌ Ошибка: не выбраны название подарка или модель")
+        await state.clear()
+        return
+    
+    # Ищем существующий актив с выбранными параметрами
+    db: Session = next(get_db())
+    try:
+        asset = db.query(Asset).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model == selected_gift_model,
+            Asset.gift_background == gift_background
+        ).first()
+        
+        if not asset:
+            await callback.message.edit_text(
+                f"❌ Актив не найден с параметрами:\n"
+                f"🎁 Подарок: {selected_gift_name}\n"
+                f"🎨 Модель: {selected_gift_model}\n"
+                f"🖼️ Фон: {gift_background}\n\n"
+                f"Попробуйте выбрать другие параметры или вернитесь в главное меню.",
+                reply_markup=get_main_menu()
+            )
+            await state.clear()
+            return
+        
+        # Сохраняем данные актива в состоянии
+        await state.update_data(
+            asset_id=asset.id, 
+            asset_name=asset.name
+        )
+        
+        # Показываем информацию о выбранном подарке
+        await callback.message.edit_text(
+            f"✅ <b>Выбран актив:</b>\n\n"
+            f"🎁 <b>Название подарка:</b> {selected_gift_name}\n"
+            f"🎨 <b>Модель подарка:</b> {selected_gift_model}\n"
+            f"🖼️ <b>Фон подарка:</b> {gift_background}\n\n"
+            f"📦 Введите количество:",
+            parse_mode="HTML"
+        )
+        await state.set_state(AddPositionStates.waiting_for_quantity)
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при обработке выбора фона")
+    finally:
+        db.close()
+
+
+# Обработчики пагинации для клавиатур выбора подарков
+@router.callback_query(F.data.startswith("gift_name_page_"))
+async def handle_gift_name_pagination(callback: CallbackQuery, state: FSMContext):
+    """Обработка пагинации для выбора названия подарка"""
+    page = int(callback.data.replace("gift_name_page_", ""))
+    
+    db: Session = next(get_db())
+    try:
+        # Получаем уникальные названия подарков
+        gift_names = db.query(Asset.gift_name).filter(
+            Asset.is_active == True,
+            Asset.gift_name.isnot(None),
+            Asset.gift_name != ""
+        ).distinct().all()
+        
+        gift_names_list = [name[0] for name in gift_names if name[0]]
+        gift_names_list.sort()
+        
+        # Показываем клавиатуру с новой страницей
+        text = "🎁 <b>Выберите название подарка:</b>\n\n"
+        text += "💡 <i>Выберите подарок из списка или введите ссылку на Telegram NFT подарок:</i>"
+        
+        await callback.message.edit_text(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_name_keyboard(gift_names_list, page)
+        )
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при загрузке подарков")
+    finally:
+        db.close()
+
+
+@router.callback_query(F.data.startswith("gift_model_page_"))
+async def handle_gift_model_pagination(callback: CallbackQuery, state: FSMContext):
+    """Обработка пагинации для выбора модели подарка"""
+    page = int(callback.data.replace("gift_model_page_", ""))
+    data = await state.get_data()
+    selected_gift_name = data.get('selected_gift_name')
+    
+    if not selected_gift_name:
+        await callback.message.edit_text("❌ Ошибка: не выбрано название подарка")
+        await state.clear()
+        return
+    
+    db: Session = next(get_db())
+    try:
+        # Получаем доступные модели для выбранного подарка
+        gift_models = db.query(Asset.gift_model).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model.isnot(None),
+            Asset.gift_model != ""
+        ).distinct().all()
+        
+        gift_models_list = [model[0] for model in gift_models if model[0]]
+        gift_models_list.sort()
+        
+        # Показываем клавиатуру с новой страницей
+        text = f"🎁 <b>Выбран подарок:</b> {selected_gift_name}\n\n"
+        text += "🎨 <b>Выберите модель подарка:</b>\n\n"
+        text += "💡 <i>Выберите модель из списка:</i>"
+        
+        await callback.message.edit_text(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_model_keyboard(gift_models_list, page)
+        )
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при загрузке моделей")
+    finally:
+        db.close()
+
+
+@router.callback_query(F.data.startswith("gift_background_page_"))
+async def handle_gift_background_pagination(callback: CallbackQuery, state: FSMContext):
+    """Обработка пагинации для выбора фона подарка"""
+    page = int(callback.data.replace("gift_background_page_", ""))
+    data = await state.get_data()
+    selected_gift_name = data.get('selected_gift_name')
+    selected_gift_model = data.get('selected_gift_model')
+    
+    if not selected_gift_name or not selected_gift_model:
+        await callback.message.edit_text("❌ Ошибка: не выбраны название подарка или модель")
+        await state.clear()
+        return
+    
+    db: Session = next(get_db())
+    try:
+        # Получаем доступные фоны для выбранного подарка и модели
+        gift_backgrounds = db.query(Asset.gift_background).filter(
+            Asset.is_active == True,
+            Asset.gift_name == selected_gift_name,
+            Asset.gift_model == selected_gift_model,
+            Asset.gift_background.isnot(None),
+            Asset.gift_background != ""
+        ).distinct().all()
+        
+        gift_backgrounds_list = [bg[0] for bg in gift_backgrounds if bg[0]]
+        gift_backgrounds_list.sort()
+        
+        # Показываем клавиатуру с новой страницей
+        text = f"🎁 <b>Подарок:</b> {selected_gift_name}\n"
+        text += f"🎨 <b>Модель:</b> {selected_gift_model}\n\n"
+        text += "🖼️ <b>Выберите фон подарка:</b>\n\n"
+        text += "💡 <i>Выберите фон из списка:</i>"
+        
+        await callback.message.edit_text(
+            text, 
+            parse_mode="HTML",
+            reply_markup=get_gift_background_keyboard(gift_backgrounds_list, page)
+        )
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при загрузке фонов")
+    finally:
+        db.close()

@@ -265,3 +265,84 @@ def get_asset_search_keyboard(assets: List[dict], page: int = 1) -> InlineKeyboa
         builder.attach(InlineKeyboardBuilder.from_markup(pagination))
     
     return builder.as_markup()
+
+
+def get_gift_name_keyboard(gift_names: List[str], page: int = 1) -> InlineKeyboardMarkup:
+    """Клавиатура выбора названия подарка"""
+    builder = InlineKeyboardBuilder()
+    
+    # Названия подарков на текущей странице
+    items_per_page = 8
+    start_idx = (page - 1) * items_per_page
+    end_idx = start_idx + items_per_page
+    page_gift_names = gift_names[start_idx:end_idx]
+    
+    for gift_name in page_gift_names:
+        builder.button(
+            text=f"🎁 {gift_name}",
+            callback_data=f"select_gift_name_{gift_name}"
+        )
+    
+    builder.adjust(1)
+    
+    # Пагинация
+    total_pages = (len(gift_names) + items_per_page - 1) // items_per_page
+    if total_pages > 1:
+        pagination = get_pagination_keyboard(page, total_pages, "gift_name")
+        builder.attach(InlineKeyboardBuilder.from_markup(pagination))
+    
+    return builder.as_markup()
+
+
+def get_gift_model_keyboard(gift_models: List[str], page: int = 1) -> InlineKeyboardMarkup:
+    """Клавиатура выбора модели подарка"""
+    builder = InlineKeyboardBuilder()
+    
+    # Модели подарков на текущей странице
+    items_per_page = 8
+    start_idx = (page - 1) * items_per_page
+    end_idx = start_idx + items_per_page
+    page_gift_models = gift_models[start_idx:end_idx]
+    
+    for gift_model in page_gift_models:
+        builder.button(
+            text=f"🎨 {gift_model}",
+            callback_data=f"select_gift_model_{gift_model}"
+        )
+    
+    builder.adjust(1)
+    
+    # Пагинация
+    total_pages = (len(gift_models) + items_per_page - 1) // items_per_page
+    if total_pages > 1:
+        pagination = get_pagination_keyboard(page, total_pages, "gift_model")
+        builder.attach(InlineKeyboardBuilder.from_markup(pagination))
+    
+    return builder.as_markup()
+
+
+def get_gift_background_keyboard(gift_backgrounds: List[str], page: int = 1) -> InlineKeyboardMarkup:
+    """Клавиатура выбора фона подарка"""
+    builder = InlineKeyboardBuilder()
+    
+    # Фоны подарков на текущей странице
+    items_per_page = 8
+    start_idx = (page - 1) * items_per_page
+    end_idx = start_idx + items_per_page
+    page_gift_backgrounds = gift_backgrounds[start_idx:end_idx]
+    
+    for gift_background in page_gift_backgrounds:
+        builder.button(
+            text=f"🖼️ {gift_background}",
+            callback_data=f"select_gift_background_{gift_background}"
+        )
+    
+    builder.adjust(1)
+    
+    # Пагинация
+    total_pages = (len(gift_backgrounds) + items_per_page - 1) // items_per_page
+    if total_pages > 1:
+        pagination = get_pagination_keyboard(page, total_pages, "gift_background")
+        builder.attach(InlineKeyboardBuilder.from_markup(pagination))
+    
+    return builder.as_markup()

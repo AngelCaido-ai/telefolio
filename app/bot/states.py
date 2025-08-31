@@ -6,7 +6,10 @@ from aiogram.fsm.state import State, StatesGroup
 
 class AddPositionStates(StatesGroup):
     """Состояния добавления позиции"""
-    waiting_for_asset = State()
+    waiting_for_gift_name = State()  # Выбор названия подарка
+    waiting_for_gift_model = State()  # Выбор модели подарка
+    waiting_for_gift_background = State()  # Выбор фона подарка
+    waiting_for_asset = State()  # Для обратной совместимости
     waiting_for_telegram_link = State()  # Новое состояние для парсинга ссылки
     waiting_for_quantity = State()
     waiting_for_price = State()
