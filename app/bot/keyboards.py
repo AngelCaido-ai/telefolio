@@ -23,7 +23,10 @@ def get_main_menu() -> ReplyKeyboardMarkup:
         KeyboardButton(text="📈 Экспорт")
     )
     builder.row(
-        KeyboardButton(text="⚙️ Настройки"),
+        KeyboardButton(text="💰 Продажи"),
+        KeyboardButton(text="⚙️ Настройки")
+    )
+    builder.row(
         KeyboardButton(text="❓ Помощь")
     )
     return builder.as_markup(resize_keyboard=True)
