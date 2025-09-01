@@ -51,6 +51,28 @@ def get_currency_keyboard(selected: Optional[Currency] = None, prefix: str = "cu
     return builder.as_markup()
 
 
+def get_price_currency_keyboard(user_base_currency: Currency, prefix: str = "price_currency") -> InlineKeyboardMarkup:
+    """Клавиатура выбора валюты для цены с выделением базовой валюты пользователя"""
+    builder = InlineKeyboardBuilder()
+    
+    currencies = [
+        (Currency.STARS, "⭐ Stars"),
+        (Currency.TON, "💎 TON"),
+        (Currency.USD, "🇺🇸 USD")
+    ]
+    
+    for currency, label in currencies:
+        if currency == user_base_currency:
+            label = f"🏠 {label} (базовая)"
+        builder.button(
+            text=label,
+            callback_data=f"{prefix}_{currency.value}"
+        )
+    
+    builder.adjust(1)
+    return builder.as_markup()
+
+
 def get_alert_rule_keyboard() -> InlineKeyboardMarkup:
     """Клавиатура типов правил алертов"""
     builder = InlineKeyboardBuilder()
@@ -312,6 +334,12 @@ def get_gift_model_keyboard(gift_models: List[str], page: int = 1) -> InlineKeyb
     
     builder.adjust(1)
     
+    # Кнопка "Назад"
+    builder.button(
+        text="🔙 Назад к названию подарка",
+        callback_data="back_to_gift_name"
+    )
+    
     # Пагинация
     total_pages = (len(gift_models) + items_per_page - 1) // items_per_page
     if total_pages > 1:
@@ -338,6 +366,12 @@ def get_gift_background_keyboard(gift_backgrounds: List[str], page: int = 1) -> 
         )
     
     builder.adjust(1)
+    
+    # Кнопка "Назад"
+    builder.button(
+        text="🔙 Назад к модели подарка",
+        callback_data="back_to_gift_model"
+    )
     
     # Пагинация
     total_pages = (len(gift_backgrounds) + items_per_page - 1) // items_per_page

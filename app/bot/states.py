@@ -12,6 +12,8 @@ class AddPositionStates(StatesGroup):
     waiting_for_asset = State()  # Для обратной совместимости
     waiting_for_telegram_link = State()  # Новое состояние для парсинга ссылки
     waiting_for_quantity = State()
+    waiting_for_currency_choice = State()  # Выбор действия с валютой
+    waiting_for_price_currency = State()  # Выбор валюты для цены
     waiting_for_price = State()
     confirmation = State()
 
