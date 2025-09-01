@@ -56,10 +56,6 @@ async def cmd_settings(message: Message):
             text="🗑️ Сбросить портфель",
             callback_data="settings_reset_portfolio"
         )
-        builder.button(
-            text="🔙 Назад в меню",
-            callback_data="back_to_menu"
-        )
         builder.adjust(1)
         
         await message.answer(
@@ -144,15 +140,7 @@ async def set_currency_callback(callback: CallbackQuery):
 
 
 
-@router.callback_query(F.data == "back_to_menu")
-async def back_to_menu_callback(callback: CallbackQuery):
-    """Возврат в главное меню"""
-    await callback.message.edit_text(
-        "🏠 <b>Главное меню</b>\n\nВыберите действие:",
-        parse_mode="HTML",
-        reply_markup=get_main_menu()
-    )
-    await callback.answer()
+
 
 
 @router.callback_query(F.data == "settings_reset_stats")
@@ -355,10 +343,6 @@ async def cancel_reset_stats_callback(callback: CallbackQuery, state: FSMContext
             text="🗑️ Сбросить портфель",
             callback_data="settings_reset_portfolio"
         )
-        builder.button(
-            text="🔙 Назад в меню",
-            callback_data="back_to_menu"
-        )
         builder.adjust(1)
         
         await callback.message.edit_text(
@@ -414,10 +398,6 @@ async def cancel_reset_portfolio_callback(callback: CallbackQuery, state: FSMCon
             text="🗑️ Сбросить портфель",
             callback_data="settings_reset_portfolio"
         )
-        builder.button(
-            text="🔙 Назад в меню",
-            callback_data="back_to_menu"
-        )
         builder.adjust(1)
         
         await callback.message.edit_text(
@@ -469,10 +449,6 @@ async def back_to_settings_callback(callback: CallbackQuery):
         builder.button(
             text="🗑️ Сбросить портфель",
             callback_data="settings_reset_portfolio"
-        )
-        builder.button(
-            text="🔙 Назад в меню",
-            callback_data="back_to_menu"
         )
         builder.adjust(1)
         
