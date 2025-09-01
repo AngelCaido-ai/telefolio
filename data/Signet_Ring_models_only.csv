@@ -1,0 +1,51 @@
+type,domain,gift_name,gift_model,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Signet Ring,Skibidi,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Crypto Boom,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Carpenter,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Black Noir,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Dirt Diamond,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Mood Ring,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Saturn Ring,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Ice Queen,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Ring of Power,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Off-Axis,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Skull,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Kitteh,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Good Boy,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Tony Stark,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Nyan Cat,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Symbolic,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Star Platinum,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Utya,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Silverscreen,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Diamonds,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Christmas,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Clubs,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Sakura Gold,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Emerald,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,TON,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Spades,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Candy Cane,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Titanium,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Obsidian,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Hearts,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Liberty,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Citrine,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Chrome,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Sapphire,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Mandarin,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Green Lantern,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Pristine,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Yin-Yang,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Blue Gold,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Jade Lord,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Blued Steel,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Black Opal,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Little Star,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Onyx Demon,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Green Rose,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Platinum,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Rose Gold,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Gold,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,Golden Pearl,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Signet Ring,White Gold,Common,150,STARS,api

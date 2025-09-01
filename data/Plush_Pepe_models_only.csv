@@ -1,0 +1,51 @@
+type,domain,gift_name,gift_model,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Plush Pepe,Ninja Mike,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Louis Vuittoad,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Steel Frog,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Gucci Leap,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Raphael,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Toading...,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Leonardo,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Donatello,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Puppy Pug,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Midas Pepe,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Cozy Galaxy,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Fifty Shades,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Magnate,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Emerald Plush,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Stripes,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Sketchy,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Marble,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Christmas,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Bavaria,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Amalgam,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Birmingham,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Red Pepple,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Sunset,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,X-Ray,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Frozen,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Princess,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Barcelona,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Yellow Purp,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Santa Pepe,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Emo Boi,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Pink Galaxy,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Milano,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Pepe La Rana,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Pink Latex,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Two Face,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Kung Fu Pepe,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Red Menace,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Polka Dots,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Pumpkin,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Yellow Hug,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Hothead,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Tropical,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Eggplant,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Aqua Plush,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Pepemint,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Gummy Frog,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Spectrum,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Cold Heart,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Poison Dart,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Plush Pepe,Hue Jester,Common,150,STARS,api

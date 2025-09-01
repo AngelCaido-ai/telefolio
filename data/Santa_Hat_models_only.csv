@@ -1,0 +1,71 @@
+type,domain,gift_name,gift_model,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Santa Hat,Jingle Volts,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Fireball,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sweet Cane,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Let It Go,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Rave,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,KFC,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Creamy,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Yule Hat,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Magic Love,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Telecap,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,All-Star,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Jingle Bells,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Festive,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Bubbly,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Lollipop,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Royal Gleam,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sweet Tooth,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Rave-1,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,RGBling,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Zesty,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Nighttime,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Inky White,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cold Limeade,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Thin Ice,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Monosnow,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Panda Puff,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Night Sky,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Minty Fresh,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Night Cap,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Mistletoe,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sleepy Claus,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Black Drops,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Blueberry Mint,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Pinkie Cap,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Mother Frost,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Polar Glow,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,80s TV,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Pure Chill,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Dreamy,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cold Vapor,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,The Grinch,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Frosted Sun,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Icicle,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Candy Coral,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cold Slushy,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Warm Sky,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Below Zero,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Hearth’s Fire,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Lemon Sorbet,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Aurora Borealis,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Ice Cap,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cherry Ice,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sunrise,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Citrus Flakes,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Warm Winter,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Peachy,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Lagoon,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Santa Claus,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sunset,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Dandelion,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Holiday Spirit,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Berry Frosty,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Warm Light,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Evergreen,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Sweet Night,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Whipped Lime,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Golden Tide,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cheery Vibe,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Cold Autumn,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Santa Hat,Minted Rose,Common,150,STARS,api

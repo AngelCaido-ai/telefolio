@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Antique",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Cogwheel",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Dryad Heart",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Ice Glass",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Moon Prism",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Faerie",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Golden Lace",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Gothic Core",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Pepe Love",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Sorceress",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Blossom",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Cursed Room",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Jewels",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Lockpicking",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Mistress",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Puzzle",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Titanic",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Broken Heart",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Burning Love",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Comics",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Cupid Pay",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Filigree",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Moulin Rouge",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Purple Glow",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Ribbons",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Surgery",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Vault",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Web Locket",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Azure Gem",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Cheetah",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Crystal Clear",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Emerald",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Gift Wrap",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Lindon",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Lorien",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Padlock",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Ruby Red",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Ruby Whisper",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Snow Queen",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Starlight",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Blood Gem",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Bubbles",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Gemstones",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Glamour",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Golden Grasp",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Obsidian",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Pink Glass",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Pink Zebra",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Soft Touch",
+    "rarityPermille": 30
+  },
+  {
+    "name": "White Claws",
+    "rarityPermille": 30
+  }
+]

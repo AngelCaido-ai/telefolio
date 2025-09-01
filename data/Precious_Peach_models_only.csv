@@ -1,0 +1,81 @@
+type,domain,gift_name,gift_model,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Precious Peach,Spanked,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cherry Secret,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Smelting,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Caramel Red,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Shocking,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Gleam Bite,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Blizzard,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Impeached,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Angelic,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Spoiled,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Xmas Lights,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bubbling Blue,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Saint Nickel,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Rich Green,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Mushroom,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Premium,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Pink Cupid,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Crypto Orange,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Jelly Bubble,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Yin Yang,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Jelly Stars,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Tonfruit,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Glass Heart,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bumblebee,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Morningstar,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cutout,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cherry Season,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,999 Karat,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Smooch,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Airy Bright,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ladybug,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Soap Bubble,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Purple Glow,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Morning Haze,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Iron Blush,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Smooth Touch,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Faded Silver,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Golden Shine,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Christmas,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ruby Red,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Twilight,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Polaris,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Neo-Chrome,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Terra Firma,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ruby Slice,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bright Amber,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bismuth,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Iridescent,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Malachite,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Fuzzy Lilac,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Sunset,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Stardust,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Elegance,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Juicy Tones,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Clear Sky,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Peach Black,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Heirloom,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Pure Peach,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cold Iron,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Moss Posh,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bright Coral,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Honey Gold,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Party-Ready,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Bronze,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cutie Pink,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Cozy Warmth,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Glossy Pink,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Dreamer,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Juicy Orange,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Mardi Gras,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Berry Pit,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ripe Green,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Lush Green,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ripe Pink,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Neptune,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Rosegold,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Pyrite,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Glossy Finish,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Soft Sunset,Common,150,STARS,api
+GIFT,OFFCHAIN_STARS,Precious Peach,Ogre Green,Common,150,STARS,api

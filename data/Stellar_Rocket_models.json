@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Bitcoin",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Mission Uranus",
+    "rarityPermille": 5
+  },
+  {
+    "name": "To The Moon",
+    "rarityPermille": 5
+  },
+  {
+    "name": "Black Wing",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Gunship",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Jewels",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Mega Death",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Normandy",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Nostromo",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Space Bot",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Space Veggie",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Telegram",
+    "rarityPermille": 10
+  },
+  {
+    "name": "Chrome",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Knowledge",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Pepelatz",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Planet Express",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Police Box",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Submarine",
+    "rarityPermille": 15
+  },
+  {
+    "name": "Alien Pizza",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Baby Carrot",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Clever Bird",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Doomsday",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Fishing Cat",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Laika",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Little Journey",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Pencil",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Squirrel",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Worm Gun",
+    "rarityPermille": 20
+  },
+  {
+    "name": "Banana",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Cardboard",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Checkered",
+    "rarityPermille": 25
+  },
+  {
+    "name": "First Step",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Flower Power",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Jet Bike",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Lava Lamp",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Malfunction",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Rocket Plush",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Silver Ride",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Soap Bubbles",
+    "rarityPermille": 25
+  },
+  {
+    "name": "Astro Peach",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Fireworks",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Green Jelly",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Hornet",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Lollipop",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Neon Fuel",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Popsicle",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Ruby Sparkle",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Sky Ghost",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Unicorn",
+    "rarityPermille": 30
+  },
+  {
+    "name": "Vintage Toy",
+    "rarityPermille": 30
+  }
+]

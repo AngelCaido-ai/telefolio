@@ -1,0 +1,644 @@
+{
+  "last_updated": "2025-09-02T02:55:10.006454",
+  "collections": {
+    "Astral Shard": {
+      "status": "uploaded",
+      "backdrop_file": "Astral_Shard_backdrops.json",
+      "upload_date": "2025-09-01T18:16:12.055760",
+      "models_count": 50,
+      "backdrop_count": 60
+    },
+    "B-Day Candle": {
+      "status": "uploaded",
+      "backdrop_file": "B-Day_Candle_backdrops.json",
+      "upload_date": "2025-09-01T18:17:33.934370",
+      "models_count": 100,
+      "backdrop_count": 60
+    },
+    "Berry Box": {
+      "status": "uploaded",
+      "backdrop_file": "Berry_Box_backdrops.json",
+      "upload_date": "2025-09-01T18:18:06.969983",
+      "models_count": 70,
+      "backdrop_count": 60
+    },
+    "Big Year": {
+      "status": "uploaded",
+      "backdrop_file": "Big_Year_backdrops.json",
+      "upload_date": "2025-09-01T18:19:12.477426",
+      "models_count": 55,
+      "backdrop_count": 80
+    },
+    "Bonded Ring": {
+      "status": "uploaded",
+      "backdrop_file": "Bonded_Ring_backdrops.json",
+      "upload_date": "2025-09-01T18:19:34.136066",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Bow Tie": {
+      "status": "uploaded",
+      "backdrop_file": "Bow_Tie_backdrops.json",
+      "upload_date": "2025-09-01T18:20:08.398902",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Bunny Muffin": {
+      "status": "uploaded",
+      "backdrop_file": "Bunny_Muffin_backdrops.json",
+      "upload_date": "2025-09-01T18:20:33.875433",
+      "models_count": 100,
+      "backdrop_count": 60
+    },
+    "Candy Cane": {
+      "status": "uploaded",
+      "backdrop_file": "Candy_Cane_backdrops.json",
+      "upload_date": "2025-09-01T18:22:34.901880",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Cookie Heart": {
+      "status": "uploaded",
+      "backdrop_file": "Cookie_Heart_backdrops.json",
+      "upload_date": "2025-09-01T18:25:27.165888",
+      "models_count": 100,
+      "backdrop_count": 60
+    },
+    "Crystal Ball": {
+      "status": "uploaded",
+      "backdrop_file": "Crystall_Ball_backdrops.json",
+      "upload_date": "2025-09-01T18:47:13.054406",
+      "models_count": 55,
+      "backdrop_count": 60
+    },
+    "Cupid Charm": {
+      "status": "uploaded",
+      "backdrop_file": "Cupid_Charm_backdrops.json",
+      "upload_date": "2025-09-01T18:47:43.893844",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Desk Calendar": {
+      "status": "uploaded",
+      "backdrop_file": "Desk_Calendar_backdrops.json",
+      "upload_date": "2025-09-01T18:48:34.270533",
+      "models_count": 100,
+      "backdrop_count": 60
+    },
+    "Diamond Ring": {
+      "status": "uploaded",
+      "backdrop_file": "Diamond_Ring_backdrops.json",
+      "upload_date": "2025-09-01T18:49:10.059996",
+      "models_count": 100,
+      "backdrop_count": 60
+    },
+    "Durov's Cap": {
+      "status": "uploaded",
+      "backdrop_file": "Durov's_Cap_backdrops.json",
+      "upload_date": "2025-09-01T19:08:57.074473",
+      "models_count": 55,
+      "backdrop_count": 60
+    },
+    "Easter Egg": {
+      "status": "uploaded",
+      "backdrop_file": "Easter_Egg_backdrops.json",
+      "upload_date": "2025-09-01T19:09:34.043053",
+      "models_count": 62,
+      "backdrop_count": 80
+    },
+    "Electric Skull": {
+      "status": "uploaded",
+      "backdrop_file": "Electric_Skull_backdrops.json",
+      "upload_date": "2025-09-01T19:09:57.410220",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Eternal Candle": {
+      "status": "uploaded",
+      "backdrop_file": "Eternal_Candle_backdrops.json",
+      "upload_date": "2025-09-01T19:10:57.223737",
+      "models_count": 80,
+      "backdrop_count": 60
+    },
+    "Eternal Rose": {
+      "status": "uploaded",
+      "backdrop_file": "Eternal_Rose_backdrops.json",
+      "upload_date": "2025-09-01T19:11:35.432265",
+      "models_count": 50,
+      "backdrop_count": 60
+    },
+    "Evil Eye": {
+      "status": "uploaded",
+      "backdrop_file": "Evil_Eye_backdrops.json",
+      "upload_date": "2025-09-01T19:12:07.657208",
+      "models_count": 50,
+      "backdrop_count": 60
+    },
+    "Flying Broom": {
+      "status": "uploaded",
+      "backdrop_file": "Flying_Broom_backdrops.json",
+      "upload_date": "2025-09-01T19:12:27.512129",
+      "models_count": 50,
+      "backdrop_count": 60
+    },
+    "Gem Signet": {
+      "status": "uploaded",
+      "backdrop_file": "Gem_Signet_backdrops.json",
+      "upload_date": "2025-09-01T19:13:27.291985",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Genie Lamp": {
+      "status": "uploaded",
+      "backdrop_file": "Genie_Lamp_backdrops.json",
+      "upload_date": "2025-09-01T20:52:56.973679",
+      "models_count": 49,
+      "backdrop_count": 60
+    },
+    "Ginger Cookie": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Hanging Star": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Heart Locket": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 60,
+      "backdrop_count": 0
+    },
+    "Heroic Helmet": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Hex Pot": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 80,
+      "backdrop_count": 0
+    },
+    "Holiday Drink": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Homemade Cake": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Hypno Lollipop": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Input Key": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 60,
+      "backdrop_count": 0
+    },
+    "Ionic Dryer": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Ion Gem": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 56,
+      "backdrop_count": 0
+    },
+    "Jack-in-the-Box": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 58,
+      "backdrop_count": 0
+    },
+    "Jelly Bunny": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 99,
+      "backdrop_count": 0
+    },
+    "Jester Hat": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Jingle Bells": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Jolly Chimp": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Joyful Bundle": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Kissed Frog": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Light Sword": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 52,
+      "backdrop_count": 0
+    },
+    "Lol Pop": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Loot Bag": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 80,
+      "backdrop_count": 0
+    },
+    "Love Candle": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Love Potion": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Low Rider": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Lunar Snake": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Lush Bouquet": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Mad Pumpkin": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Magic Potion": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Mini Oscar": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Moon Pendant": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Nail Bracelet": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Neko Helmet": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 60,
+      "backdrop_count": 0
+    },
+    "Party Sparkler": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Perfume Bottle": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Pet Snake": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 60,
+      "backdrop_count": 0
+    },
+    "Plush Pepe": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Precious Peach": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 80,
+      "backdrop_count": 0
+    },
+    "Record Player": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Restless Jar": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Sakura Flower": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Santa Hat": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Scared Cat": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Sharp Tongue": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Signet Ring": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Skull Flower": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Sleigh Bell": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Snake Box": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Snoop Cigar": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Snoop Dogg": {
+      "status": "uploaded",
+      "backdrop_file": "Snoop_Dogg_backdrops.json",
+      "upload_date": "2025-09-01T16:56:33.970849",
+      "models_count": 50,
+      "backdrop_count": 80
+    },
+    "Snow Globe": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Snow Mittens": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Spiced Wine": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Spy Agaric": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 80,
+      "backdrop_count": 0
+    },
+    "Star Notepad": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Stellar Rocket": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Swag Bag": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Swiss Watch": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Tama Gadget": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 90,
+      "backdrop_count": 0
+    },
+    "Top Hat": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Toy Bear": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Trapped Heart": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Valentine Box": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Vintage Cigar": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 55,
+      "backdrop_count": 0
+    },
+    "Voodoo Doll": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Westside Sign": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Whip Cupcake": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 50,
+      "backdrop_count": 0
+    },
+    "Winter Wreath": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 70,
+      "backdrop_count": 0
+    },
+    "Witch Hat": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 100,
+      "backdrop_count": 0
+    },
+    "Xmas Stocking": {
+      "status": "pending",
+      "backdrop_file": null,
+      "upload_date": null,
+      "models_count": 65,
+      "backdrop_count": 0
+    }
+  },
+  "total_collections": 91,
+  "uploaded_backdrops": 23
+}

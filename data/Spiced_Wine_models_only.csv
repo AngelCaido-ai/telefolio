@@ -1,0 +1,101 @@
+type,domain,gift_name,gift_model,rarity,price,currency,source
+GIFT,OFFCHAIN_STARS,Spiced Wine,Moon Rocks,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Lightly Chilled,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Water Spout,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Magmarita,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Hazmat,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Captain Nemo,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Loading,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Swamp Gas,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Black Hole,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Dark Disco,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Milky Way,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Over Ice,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,High Class,Epic,200,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Shark Attack,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Magenta Mix,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Capri Sun,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Pisces Sour,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Cancer Collins,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Vin Virgo,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Deep Blue Sea,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Night Sky,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,With Caution,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Gaso Green,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Kiwi Degree,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Thought Tonic,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Green Glitter,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Cube Libra,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Birthday Parfait,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Glitterwine,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blue Burn,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Pink Flame,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Yellow Pop,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Gin Gemini,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Leonade,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Intense Indigo,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Nightbulb,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Sag Sangria,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Tiny Trifle,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Aries Rum,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Scorpio Sling,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Brain Enhancer,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Taurus-tini,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Love Elixir,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Chocolate Cherry,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Aquarium,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Green Energy,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blew Bubble,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Scuba Dive,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Ember Elixir,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Flaming Mint,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Greenwein,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Aqua Vita,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Color Theory,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Whiskey Wine,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Vague Berry,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Vitamin C,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Cool Water,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blueberry,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blackout,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Melted Ice,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Desaturated,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Pink Orange,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Turquoise,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Indigo Orange,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Pink Colada,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Tea Infusion,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Green Gradient,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blue Brew,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Gluhwein,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Low Tide,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,South Pacific,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Light Grape,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Tequila Sunrise,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Tarkhuna,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Rosemary,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Persimmon,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Golden Glow,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Purple Potion,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Copper Sun,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Shadow Spirit,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Indigo,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Kalamansi,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Absinthe,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Minty Fresh,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Brass Monkey,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Magenta Mist,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Going Grape,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Blood Orange,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Hot Cold,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Purplexed,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Citrus Punch,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Dusky Draft,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Buckwheat,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Cranberry Lime,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Golden Goblet,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Mellow Merlot,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Dehydrated,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Lime Slice,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,The Grinch,Rare,175,STARS,api
+GIFT,OFFCHAIN_STARS,Spiced Wine,Earl Grey,Rare,175,STARS,api
