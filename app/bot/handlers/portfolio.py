@@ -119,7 +119,76 @@ async def show_portfolio(message: Message):
 async def refresh_portfolio(callback: CallbackQuery):
     """Обновить портфель"""
     await callback.answer("🔄 Обновляю портфель...")
-    await show_portfolio(callback.message)
+    
+    # ИСПРАВЛЕНО: Вместо создания fake_message и вызова show_portfolio
+    # выполняем логику напрямую для CallbackQuery, чтобы избежать ошибки
+    # "RuntimeError: This method is not mounted to a any bot instance"
+    db: Session = next(get_db())
+    
+    try:
+        user = db.query(User).filter(User.tg_id == str(callback.from_user.id)).first()
+        if not user:
+            await callback.message.edit_text("❌ Пользователь не найден. Используйте /start")
+            return
+        
+        # Получаем позиции пользователя
+        positions = db.query(Position).filter(
+            Position.user_id == user.id,
+            Position.is_closed == False
+        ).join(Asset).all()
+        
+        # Получаем сводку портфеля (включая закрытые позиции)
+        calculator = PortfolioCalculator(db)
+        summary_data = calculator.get_portfolio_summary(user)
+        
+        if not positions:
+            text = "📊 <b>Ваш портфель</b>\n\n"
+            text += "📭 У вас пока нет открытых позиций.\n\n"
+            text += "💡 Используйте \"➕ Добавить позицию\" для начала работы с портфелем."
+            
+            await callback.message.edit_text(
+                text,
+                parse_mode="HTML",
+                reply_markup=get_portfolio_actions_keyboard()
+            )
+            return
+        
+        # Формируем текст портфеля
+        text = "📊 <b>Ваш портфель</b>\n\n"
+        
+        # Добавляем сводку
+        if summary_data:
+            total_value = summary_data.get('total_value', 0)
+            total_pnl = summary_data.get('total_pnl', 0)
+            pnl_percentage = summary_data.get('pnl_percentage', 0)
+            
+            text += f"💰 <b>Общая стоимость:</b> {total_value:.2f} {user.base_currency.value}\n"
+            text += f"📈 <b>Нереализованный PnL:</b> {total_pnl:+.2f} {user.base_currency.value} ({pnl_percentage:+.1f}%)\n\n"
+        
+        # Добавляем список позиций
+        text += f"📋 <b>Открытые позиции ({len(positions)}):</b>\n\n"
+        
+        for i, position in enumerate(positions[:10], 1):  # Показываем первые 10 позиций
+            asset_name = position.asset.name or "Неизвестный актив"
+            current_value = position.qty * position.buy_price  # Упрощенный расчет
+            
+            text += f"{i}. <b>{asset_name}</b>\n"
+            text += f"   📦 {position.qty} × {position.buy_price} {position.buy_currency.value}\n"
+            text += f"   💰 {current_value:.2f} {position.buy_currency.value}\n\n"
+        
+        if len(positions) > 10:
+            text += f"... и еще {len(positions) - 10} позиций\n\n"
+        
+        await callback.message.edit_text(
+            text,
+            parse_mode="HTML",
+            reply_markup=get_portfolio_actions_keyboard()
+        )
+        
+    except Exception as e:
+        await callback.message.edit_text("❌ Ошибка при загрузке портфеля")
+    finally:
+        db.close()
 
 
 @router.callback_query(F.data == "portfolio_by_currency")
