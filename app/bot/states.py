@@ -56,3 +56,14 @@ class ClosePositionStates(StatesGroup):
     waiting_for_sell_currency = State()
     waiting_for_note = State()
     confirmation = State()
+
+
+class SaleHandlerStates(StatesGroup):
+    """Состояния для обработки продажи"""
+    waiting_for_buy_price = State()           # Цена покупки для одной позиции
+    waiting_for_quantity = State()            # Количество для позиции
+    waiting_for_commission = State()          # Комиссия за покупку
+    waiting_for_purchase_date = State()       # Дата покупки
+    waiting_for_note = State()                # Заметка к позиции
+    batch_processing = State()                # Обработка пакета продаж
+    waiting_for_batch_confirmation = State()  # Подтверждение пакета

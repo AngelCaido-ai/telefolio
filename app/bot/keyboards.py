@@ -383,3 +383,36 @@ def get_gift_background_keyboard(gift_backgrounds: List[str], page: int = 1) -> 
         builder.attach(InlineKeyboardBuilder.from_markup(pagination))
     
     return builder.as_markup()
+
+
+def get_batch_processing_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура для пакетной обработки продаж"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🚀 Начать обработку", callback_data="start_batch_processing"),
+        InlineKeyboardButton(text="📦 Добавить еще", callback_data="add_more_sales")
+    )
+    builder.row(
+        InlineKeyboardButton(text="❌ Отменить", callback_data="cancel_batch_processing")
+    )
+    return builder.as_markup()
+
+
+def get_start_processing_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура для начала обработки пакета"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🚀 Начать ввод данных", callback_data="start_data_input"),
+        InlineKeyboardButton(text="📋 Просмотреть пакет", callback_data="view_batch")
+    )
+    return builder.as_markup()
+
+
+def get_batch_confirmation_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура для подтверждения пакета продаж"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="✅ Подтвердить все", callback_data="confirm_all_sales"),
+        InlineKeyboardButton(text="❌ Отменить", callback_data="cancel_batch_processing")
+    )
+    return builder.as_markup()
