@@ -1,0 +1,91 @@
+# Пример файла переменных окружения для Unique Gifts Service
+
+# ===========================================
+# Telegram API настройки (для Data Service)
+# ===========================================
+TELEGRAM_API_ID=25742504
+TELEGRAM_API_HASH=4c1bd1d1bb626e40e0b4cf40c858849d
+TELEGRAM_PHONE=+79621663482
+TELEGRAM_SESSION_FILE=sessions/gifts_userbot.session
+
+# ===========================================
+# Безопасность
+# ===========================================
+# Ключ для шифрования сессий (32 байта base64)
+SESSION_ENCRYPTION_KEY=C_zNSzPj7UXYmsEiLrWpDuk6WUKpK0rOKOVVn05qdB0=
+
+# JWT секрет для межсервисной аутентификации
+JWT_SECRET=xaO7x1Xy05y-5oNPOIzXrtXAI747kkKqNsR7-esL8AM=
+
+# ===========================================
+# Сервисы
+# ===========================================
+# URL Data Service (внутренний)
+DATA_SERVICE_URL=http://gifts-data-service:8001
+
+# Redis для кэширования
+REDIS_URL=redis://redis:6379/0
+
+# ===========================================
+# Кэширование
+# ===========================================
+# TTL для response cache (секунды)
+RESPONSE_CACHE_TTL=60
+
+# TTL для metadata cache (секунды)
+METADATA_CACHE_TTL=3600
+
+# TTL для negative cache (секунды)
+NEGATIVE_CACHE_TTL=30
+
+# ===========================================
+# Rate Limiting
+# ===========================================
+# Максимальное время ожидания FloodWait (секунды)
+MAX_FLOOD_WAIT_TIME=300
+
+# Глобальный rate limit (запросов в минуту)
+GLOBAL_RATE_LIMIT=10
+
+# Максимальное количество параллельных запросов
+MAX_CONCURRENT_REQUESTS=3
+
+# ===========================================
+# Логирование
+# ===========================================
+LOG_LEVEL=INFO
+LOG_FORMAT=json
+
+# ===========================================
+# Мониторинг
+# ===========================================
+# Sentry DSN для отслеживания ошибок
+SENTRY_DSN=your_sentry_dsn
+
+# Metrics endpoint
+METRICS_ENABLED=true
+METRICS_PORT=9090
+
+# ===========================================
+# Разработка
+# ===========================================
+DEBUG=false
+RELOAD=false
+
+# ===========================================
+# Продакшн настройки
+# ===========================================
+# Количество воркеров
+WORKERS=4
+
+# Bind адрес
+BIND_HOST=0.0.0.0
+API_PORT=8000
+DATA_SERVICE_PORT=8001
+
+# Proxy settings (если нужно)
+HTTP_PROXY=
+HTTPS_PROXY=
+
+# Timezone
+TZ=UTC

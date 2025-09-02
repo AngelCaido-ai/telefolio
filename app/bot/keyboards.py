@@ -19,14 +19,15 @@ def get_main_menu() -> ReplyKeyboardMarkup:
         KeyboardButton(text="➕ Добавить позицию")
     )
     builder.row(
-        KeyboardButton(text="🔔 Алерты"),
-        KeyboardButton(text="📈 Экспорт")
+        KeyboardButton(text="🎁 Подарки"),
+        KeyboardButton(text="🔔 Алерты")
     )
     builder.row(
         KeyboardButton(text="💰 Продажи"),
-        KeyboardButton(text="⚙️ Настройки")
+        KeyboardButton(text="📈 Экспорт")
     )
     builder.row(
+        KeyboardButton(text="⚙️ Настройки"),
         KeyboardButton(text="❓ Помощь")
     )
     return builder.as_markup(resize_keyboard=True)
@@ -415,4 +416,95 @@ def get_batch_confirmation_keyboard() -> InlineKeyboardMarkup:
         InlineKeyboardButton(text="✅ Подтвердить все", callback_data="confirm_all_sales"),
         InlineKeyboardButton(text="❌ Отменить", callback_data="cancel_batch_processing")
     )
+    return builder.as_markup()
+
+
+def get_gifts_menu_keyboard() -> InlineKeyboardMarkup:
+    """Меню действий с подарками"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🎁 Мои подарки", callback_data="my_gifts"),
+        InlineKeyboardButton(text="🔍 Поиск подарков", callback_data="search_gifts")
+    )
+    builder.row(
+        InlineKeyboardButton(text="📊 Статистика", callback_data="gifts_stats"),
+        InlineKeyboardButton(text="🔄 Обновить", callback_data="refresh_gifts")
+    )
+    return builder.as_markup()
+
+
+def get_gifts_filter_keyboard() -> InlineKeyboardMarkup:
+    """Клавиатура фильтров для подарков"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🎯 Все подарки", callback_data="gifts_filter_all"),
+        InlineKeyboardButton(text="⭐ Закрепленные", callback_data="gifts_filter_pinned")
+    )
+    builder.row(
+        InlineKeyboardButton(text="💎 Апгрейженные", callback_data="gifts_filter_upgraded"),
+        InlineKeyboardButton(text="📈 С ценой", callback_data="gifts_filter_priced")
+    )
+    builder.row(
+        InlineKeyboardButton(text="🔍 Выбрать коллекцию", callback_data="gifts_filter_collection")
+    )
+    return builder.as_markup()
+
+
+def get_gifts_actions_keyboard(has_more: bool = False, offset: int = 0) -> InlineKeyboardMarkup:
+    """Клавиатура действий со списком подарков"""
+    builder = InlineKeyboardBuilder()
+    
+    # Навигация
+    nav_buttons = []
+    if offset > 0:
+        nav_buttons.append(InlineKeyboardButton(text="⬅️ Назад", callback_data=f"gifts_page_{max(0, offset - 20)}"))
+    
+    if has_more:
+        nav_buttons.append(InlineKeyboardButton(text="➡️ Далее", callback_data=f"gifts_page_{offset + 20}"))
+    
+    if nav_buttons:
+        builder.row(*nav_buttons)
+    
+    # Основные действия
+    builder.row(
+        InlineKeyboardButton(text="🔄 Обновить", callback_data="refresh_gifts"),
+        InlineKeyboardButton(text="🎯 Фильтры", callback_data="gifts_filters")
+    )
+    
+    builder.row(
+        InlineKeyboardButton(text="🏠 В меню", callback_data="back_to_main")
+    )
+    
+    return builder.as_markup()
+
+
+def get_collection_search_keyboard(collections: List[str], page: int = 1) -> InlineKeyboardMarkup:
+    """Клавиатура выбора коллекции"""
+    builder = InlineKeyboardBuilder()
+    
+    # Коллекции на текущей странице
+    items_per_page = 8
+    start_idx = (page - 1) * items_per_page
+    end_idx = start_idx + items_per_page
+    page_collections = collections[start_idx:end_idx]
+    
+    for collection in page_collections:
+        builder.button(
+            text=f"📦 {collection}",
+            callback_data=f"select_collection_{collection}"
+        )
+    
+    builder.adjust(1)
+    
+    # Кнопка "Все коллекции"
+    builder.row(
+        InlineKeyboardButton(text="🎯 Все коллекции", callback_data="gifts_filter_all")
+    )
+    
+    # Пагинация
+    total_pages = (len(collections) + items_per_page - 1) // items_per_page
+    if total_pages > 1:
+        pagination = get_pagination_keyboard(page, total_pages, "collections")
+        builder.attach(InlineKeyboardBuilder.from_markup(pagination))
+    
     return builder.as_markup()

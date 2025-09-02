@@ -1,4 +1,4 @@
 """
 Хэндлеры бота
 """
-from . import start, portfolio, add_position, alerts, settings
+from . import start, portfolio, add_position, gifts, alerts, settings

@@ -9,7 +9,7 @@ from aiogram.fsm.context import FSMContext
 from redis.asyncio import Redis
 
 from config import settings
-from app.bot.handlers import start, portfolio, add_position, alerts, settings as settings_handlers, export, sale_handler
+from app.bot.handlers import start, portfolio, add_position, alerts, settings as settings_handlers, export, sale_handler, gifts
 from app.database.base import engine, Base
 
 # Настройка логирования
@@ -40,6 +40,7 @@ async def main():
     dp.include_router(start.router)
     dp.include_router(portfolio.router)
     dp.include_router(add_position.router)
+    dp.include_router(gifts.router)
     dp.include_router(alerts.router)
     dp.include_router(settings_handlers.router)
     dp.include_router(export.router)
@@ -69,7 +70,7 @@ async def main():
             # Проверяем, не является ли это командой или кнопкой меню
             if (event.text.startswith("/") or 
                 event.text in [
-                    "📊 Портфель", "➕ Добавить позицию", "🔔 Алерты", 
+                    "📊 Портфель", "➕ Добавить позицию", "🎁 Подарки", "🔔 Алерты", 
                     "📈 Экспорт", "💰 Продажи", "⚙️ Настройки", "❓ Помощь"
                 ]):
                 return await handler(event, data)
@@ -112,8 +113,19 @@ async def main():
         # Запуск поллинга
         await dp.start_polling(bot)
     finally:
+        # Очистка ресурсов
+        logger.info("Очистка ресурсов...")
+        
+        # Закрываем клиент подарков
+        try:
+            from app.bot.handlers.gifts import cleanup_gifts_client
+            await cleanup_gifts_client()
+        except Exception as e:
+            logger.error(f"Ошибка при очистке клиента подарков: {e}")
+        
         await bot.session.close()
         await redis.close()
+        logger.info("Ресурсы очищены")
 
 
 if __name__ == "__main__":
