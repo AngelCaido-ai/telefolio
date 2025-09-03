@@ -2,6 +2,7 @@
 API эндпоинты для работы с портфелем
 """
 from fastapi import APIRouter, Depends, HTTPException, status
+from decimal import Decimal
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import datetime
@@ -257,7 +258,7 @@ async def close_position(
     position.realized_pnl_currency = user.base_currency
     
     # Обновляем общую прибыль пользователя
-    user.total_realized_pnl += realized_pnl
+    user.total_realized_pnl = (user.total_realized_pnl or Decimal('0')) + realized_pnl
     user.total_realized_pnl_currency = user.base_currency
     
     # Обновляем заметку если предоставлена

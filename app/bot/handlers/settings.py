@@ -201,7 +201,8 @@ async def confirm_reset_stats_callback(callback: CallbackQuery, state: FSMContex
             return
         
         # Сбрасываем статистику
-        user.total_realized_pnl = 0
+        from decimal import Decimal
+        user.total_realized_pnl = Decimal('0')
         user.total_realized_pnl_currency = Currency.USD
         
         # Удаляем все закрытые позиции

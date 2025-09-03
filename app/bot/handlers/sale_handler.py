@@ -652,6 +652,8 @@ async def close_position_and_calculate_pnl(
         position.realized_pnl_currency = Currency.TON
         
         # Обновляем общий PnL пользователя
+        if user.total_realized_pnl is None:
+            user.total_realized_pnl = Decimal('0')
         user.total_realized_pnl += pnl
         user.total_realized_pnl_currency = Currency.TON
         
