@@ -4,6 +4,7 @@
 import logging
 from typing import List
 from sqlalchemy.orm import Session
+from decimal import Decimal
 
 from app.database.base import get_db
 from app.database.models import Asset, AssetType, AssetDomain, PriceHistory, Currency
@@ -78,16 +79,21 @@ def update_portals_prices():
                 )
                 
                 search_response = asyncio.run(portals_service.search_nfts(search_request))
-                
-                # Ищем подходящий NFT с точным совпадением модели и фона
-                matching_nft = None
-                for nft in search_response.nfts:
-                    if (nft.model_name == asset.gift_model and 
-                        nft.backdrop_name == asset.gift_background):
-                        matching_nft = nft
-                        break
-                
-                if matching_nft:
+
+                # Собираем все цены по точному совпадению модели и фона
+                matching_prices = [
+                    nft.price
+                    for nft in search_response.nfts
+                    if (
+                        nft.model_name == asset.gift_model and
+                        nft.backdrop_name == asset.gift_background and
+                        nft.price and nft.price > 0
+                    )
+                ]
+
+                if matching_prices:
+                    # Считаем среднюю цену (Decimal), округляем до 8 знаков
+                    avg_price = (sum(matching_prices) / Decimal(len(matching_prices))).quantize(Decimal("0.00000001"))
                     # Получаем последнюю цену из истории (за последние 5 минут)
                     from datetime import datetime, timedelta
                     five_minutes_ago = datetime.utcnow() - timedelta(minutes=5)
@@ -101,19 +107,19 @@ def update_portals_prices():
                     # Проверяем, изменилась ли цена (сравниваем с последней записью в TON за последние 5 минут)
                     if not last_price_record:
                         logger.info(f"Нет предыдущих записей для актива {asset.id} за последние 5 минут, создаем новую")
-                    elif last_price_record.price != matching_nft.price:
-                        logger.info(f"Цена изменилась для актива {asset.id}: {last_price_record.price} -> {matching_nft.price}")
+                    elif last_price_record.price != avg_price:
+                        logger.info(f"Цена изменилась для актива {asset.id}: {last_price_record.price} -> {avg_price}")
                     else:
-                        logger.debug(f"Цена для {asset.gift_name} {asset.gift_model} {asset.gift_background} не изменилась: {matching_nft.price} TON (за последние 5 минут)")
+                        logger.debug(f"Цена для {asset.gift_name} {asset.gift_model} {asset.gift_background} не изменилась: {avg_price} TON (за последние 5 минут)")
                         continue
                     
-                    if not last_price_record or last_price_record.price != matching_nft.price:
+                    if not last_price_record or last_price_record.price != avg_price:
                         # Создаем запись в истории цен
                         price_history = PriceHistory(
                             asset_id=asset.id,
-                            price=matching_nft.price,
+                            price=avg_price,
                             currency=Currency.TON,
-                            source="portals_api"
+                            source="portals_api_avg"
                         )
                         db.add(price_history)
                         
@@ -124,7 +130,7 @@ def update_portals_prices():
                         # Коммитим изменения сразу для каждого актива
                         try:
                             db.commit()
-                            logger.info(f"✅ Сохранена цена для {asset.gift_name} {asset.gift_model} {asset.gift_background}: {matching_nft.price} TON")
+                            logger.info(f"✅ Сохранена средняя цена для {asset.gift_name} {asset.gift_model} {asset.gift_background}: {avg_price} TON")
                             updated_count += 1
                         except Exception as commit_error:
                             logger.error(f"❌ Ошибка сохранения цены для {asset.gift_name}: {commit_error}")
