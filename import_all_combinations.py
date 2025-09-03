@@ -124,53 +124,77 @@ def import_combinations_file(file_path: str, db, stats: Dict[str, int]) -> None:
                 'errors': 0
             }
             
+            # Периодический коммит и прогресс-лог
+            batch_size = 200
+            last_commit_at = 0
+            
             for row_num, row in enumerate(reader, start=2):  # Начинаем с 2, так как 1 - заголовок
-                collection_stats['processed'] += 1
-                stats['processed'] += 1
-                
-                # Конвертируем формат
-                asset_data = convert_combination_to_asset_format(row)
-                
-                # Валидация данных
-                error = validate_asset_data(asset_data)
-                if error:
-                    print(f"❌ Строка {row_num}: {error}")
+                try:
+                    collection_stats['processed'] += 1
+                    stats['processed'] += 1
+                    
+                    if collection_stats['processed'] % batch_size == 0:
+                        print(f"  ⏳ Прогресс: обработано {collection_stats['processed']} строк...")
+                        # Пробуем зафиксировать прогресс чаще, чтобы не копить большую транзакцию
+                        try:
+                            db.commit()
+                        except Exception as commit_err:
+                            print(f"  ❗ Ошибка коммита в прогрессе: {commit_err}")
+                            db.rollback()
+                    
+                    # Конвертируем формат
+                    asset_data = convert_combination_to_asset_format(row)
+                    
+                    # Валидация данных
+                    error = validate_asset_data(asset_data)
+                    if error:
+                        print(f"❌ Строка {row_num}: {error}")
+                        collection_stats['errors'] += 1
+                        stats['errors'] += 1
+                        continue
+                    
+                    # Проверка на дубликаты
+                    existing = db.query(Asset).filter(
+                        Asset.type == AssetType(asset_data['type']),
+                        Asset.domain == AssetDomain(asset_data['domain']),
+                        Asset.gift_name == asset_data['gift_name'],
+                        Asset.gift_model == asset_data['gift_model'],
+                        Asset.gift_background == asset_data['gift_background']
+                    ).first()
+                    
+                    if existing:
+                        collection_stats['skipped'] += 1
+                        stats['skipped'] += 1
+                        continue
+                    
+                    # Создание актива
+                    asset = create_asset_from_data(asset_data)
+                    db.add(asset)
+                    db.flush()  # Получаем ID без коммита
+                    
+                    # Создание записи цены
+                    price_history = create_price_history(asset.id, asset_data)
+                    db.add(price_history)
+                    
+                    # Создание или обновление изначальной цены подарка
+                    create_or_update_initial_price(
+                        asset.gift_name, 
+                        Decimal(asset_data['price']), 
+                        db
+                    )
+                    
+                    collection_stats['created'] += 1
+                    stats['created'] += 1
+                except Exception as row_err:
+                    # Локальная обработка ошибок на строке: откатываем и продолжаем
+                    print(f"❌ Строка {row_num}: ошибка '{row_err}', откат изменений в текущем батче")
+                    try:
+                        db.rollback()
+                    except Exception:
+                        pass
                     collection_stats['errors'] += 1
                     stats['errors'] += 1
                     continue
-                
-                # Проверка на дубликаты
-                existing = db.query(Asset).filter(
-                    Asset.type == AssetType(asset_data['type']),
-                    Asset.domain == AssetDomain(asset_data['domain']),
-                    Asset.gift_name == asset_data['gift_name'],
-                    Asset.gift_model == asset_data['gift_model'],
-                    Asset.gift_background == asset_data['gift_background']
-                ).first()
-                
-                if existing:
-                    collection_stats['skipped'] += 1
-                    stats['skipped'] += 1
-                    continue
-                
-                # Создание актива
-                asset = create_asset_from_data(asset_data)
-                db.add(asset)
-                db.flush()  # Получаем ID без коммита
-                
-                # Создание записи цены
-                price_history = create_price_history(asset.id, asset_data)
-                db.add(price_history)
-                
-                # Создание или обновление изначальной цены подарка
-                create_or_update_initial_price(
-                    asset.gift_name, 
-                    Decimal(asset_data['price']), 
-                    db
-                )
-                
-                collection_stats['created'] += 1
-                stats['created'] += 1
             
             print(f"  ✅ Обработано: {collection_stats['processed']}")
             print(f"  ➕ Создано: {collection_stats['created']}")
@@ -207,9 +231,15 @@ def import_all_combinations(data_dir: str = "data", skip_duplicates: bool = True
     try:
         for file_path in sorted(csv_files):
             stats['files_processed'] += 1
-            import_combinations_file(file_path, db, stats)
+            try:
+                import_combinations_file(file_path, db, stats)
+                db.commit()
+            except Exception as e:
+                print(f"❌ Ошибка при обработке файла {file_path}: {e}")
+                db.rollback()
+                stats['errors'] += 1
         
-        # Коммит всех изменений
+        # Завершающий коммит на случай оставшихся изменений
         print(f"\n💾 Сохраняем все изменения в базу данных...")
         db.commit()
         print(f"✅ Все изменения сохранены!")
@@ -228,6 +258,12 @@ def main():
     """Основная функция"""
     print("🚀 Массовый импорт всех комбинаций в базу данных")
     print("=" * 60)
+    
+    # Подтверждение через флаг/переменную окружения
+    auto_confirm = (
+        any(arg in ("--yes", "-y") for arg in sys.argv[1:])
+        or os.getenv("IMPORT_YES", "").lower() in ("1", "true", "yes", "y", "да")
+    )
     
     # Проверяем наличие папки data
     if not os.path.exists("data"):
@@ -255,10 +291,11 @@ def main():
     print(f"📊 Примерное количество комбинаций: {total_combinations:,}")
     
     # Подтверждение
-    response = input(f"\n⚠️  Это добавит {total_combinations:,} активов в базу данных. Продолжить? (y/N): ")
-    if response.lower() not in ['y', 'yes', 'да']:
-        print("❌ Импорт отменен")
-        return
+    if not auto_confirm:
+        response = input(f"\n⚠️  Это добавит {total_combinations:,} активов в базу данных. Продолжить? (y/N): ")
+        if response.lower() not in ['y', 'yes', 'да']:
+            print("❌ Импорт отменен")
+            return
     
     # Запуск импорта
     stats = import_all_combinations()
