@@ -11,12 +11,13 @@ from app.database.models import Asset, AssetType, AssetDomain, PriceHistory, Cur
 from app.providers.portals_service import PortalsService
 from app.providers.portals_models import PortalsSearchRequest
 from app.jobs.celery import celery_app
+from app.jobs.tasks.rate_limit_utils import rate_limit_analyzer, rate_limit_predictor
 
 logger = logging.getLogger(__name__)
 
 
-@celery_app.task(name='update_portals_prices')
-def update_portals_prices():
+@celery_app.task(name='update_portals_prices_legacy')
+def update_portals_prices_legacy():
     """Задача обновления цен из Portals API"""
     
     # Проверяем, не запущена ли уже задача обновления цен
@@ -26,7 +27,7 @@ def update_portals_prices():
     
     # Создаем блокировку в Redis
     redis_client = redis.from_url(settings.redis_url)
-    lock_key = "portals_price_update_lock"
+    lock_key = "portals_price_update_lock_legacy"
     lock_timeout = 3600  # 1 час блокировки
     
     # Пытаемся получить блокировку
@@ -171,7 +172,7 @@ def update_portals_prices():
         
         # Планируем следующий запуск через 4 часа
         logger.info("Планируем следующий запуск обновления цен через 4 часа...")
-        update_portals_prices.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
+        update_portals_prices_legacy.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
         
         return result
         
@@ -182,7 +183,7 @@ def update_portals_prices():
         
         # Планируем следующий запуск через 4 часа даже в случае ошибки
         logger.info("Планируем следующий запуск обновления цен через 4 часа (после ошибки)...")
-        update_portals_prices.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
+        update_portals_prices_legacy.apply_async(countdown=4*60*60)  # 4 часа = 4*60*60 секунд
         
         return {"status": "error", "message": str(e)}
     

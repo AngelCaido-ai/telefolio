@@ -20,7 +20,9 @@ celery_app = Celery(
         'app.jobs.tasks.price_updater',
         'app.jobs.tasks.alert_checker',
         'app.jobs.tasks.report_generator',
-        'app.jobs.tasks.portals_price_updater'
+        'app.jobs.tasks.portals_price_updater',
+        'app.jobs.tasks.portals_price_updater_v2',
+        'app.jobs.tasks.portals_token_updater'
     ]
 )
 
@@ -46,6 +48,14 @@ celery_app.conf.update(
         'app.jobs.tasks.alert_checker.*': {'queue': 'alerts'},
         'app.jobs.tasks.report_generator.*': {'queue': 'reports'},
         'app.jobs.tasks.portals_price_updater.*': {'queue': 'portals'},
+        'app.jobs.tasks.portals_price_updater_v2.*': {'queue': 'portals'},
+        'app.jobs.tasks.portals_token_updater.*': {'queue': 'portals'},
+        # короткие имена задач
+        'update_portals_prices': {'queue': 'portals'},
+        'sync_portals_assets': {'queue': 'portals'},
+        'update_portals_token': {'queue': 'portals'},
+        'check_portals_token_health': {'queue': 'portals'},
+        'force_refresh_portals_token': {'queue': 'portals'},
     },
     
     # Планировщик задач
@@ -94,8 +104,10 @@ def debug_task(self):
     """Отладочная задача"""
     print(f'Request: {self.request!r}')
 
-# Импортируем задачи Portals API для автоматической регистрации
-from app.jobs.tasks import portals_price_updater
+# Импортируем задачи для автоматической регистрации
+from app.jobs.tasks import portals_price_updater  # legacy
+from app.jobs.tasks import portals_price_updater_v2  # новая версия
+from app.jobs.tasks import portals_token_updater  # задачи токена
 
 
 if __name__ == '__main__':

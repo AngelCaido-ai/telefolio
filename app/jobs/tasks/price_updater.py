@@ -87,7 +87,6 @@ def update_fx_rates(self):
         rates_to_update = [
             (Currency.STARS, Currency.USD, Decimal('0.013')),  # 1 Star = 0.013 USD
             (Currency.TON, Currency.USD, Decimal('2.45')),     # 1 TON = 2.45 USD
-
         ]
         
         for base, quote, rate in rates_to_update:
