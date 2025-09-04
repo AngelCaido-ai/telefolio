@@ -1,6 +1,6 @@
 """
 Парсер сообщений о продаже NFT подарков
-Исправленная версия БЕЗ fallback механизмов - только реальные данные из ссылок!
+Улучшенная версия с четкими регулярными выражениями для каждого типа сообщения
 """
 
 import re
@@ -12,9 +12,34 @@ class SaleMessageParser:
     """
     Парсер сообщений о продаже NFT подарков из различных маркетов
     
-    ВАЖНО: Обрабатывает ТОЛЬКО сообщения со ссылками на NFT!
-    Fallback механизмы отключены - если нет ссылки, возвращает None.
+    Улучшенная версия с четкими регулярными выражениями для каждого типа сообщения.
+    Извлекает название подарка напрямую из текста сообщения.
     """
+    
+    # Регулярные выражения для определения типа сообщения
+    TONNEL_PATTERNS = {
+        'is_sale': re.compile(r'🎉\s*Gift\s+Sold!?\s*🎉', re.IGNORECASE),
+        'gift_info': re.compile(r'Your\s+gift\s+has\s+been\s+sold\s+in\s+premarket:\s*([^#]+)#(\d+)', re.IGNORECASE),
+        'price': re.compile(r'for\s+([\d.]+)\s+TON', re.IGNORECASE),
+        'link': re.compile(r'https://t\.me/nft/([^\s)]+)', re.IGNORECASE)
+    }
+    
+    PORTALS_PATTERNS = {
+        'is_sale_format1': re.compile(r'🛒\s*Your\s+premarket\s+gift\s+has\s+been\s+purchased!', re.IGNORECASE),
+        'is_sale_format2': re.compile(r'💰\s*([^#]+)#(\d+).*has\s+been\s+sold', re.IGNORECASE),
+        'gift_info_format1': re.compile(r'🎁\s*Gift:\s*([^#]+)#(\d+)', re.IGNORECASE),
+        'gift_info_format2': re.compile(r'💰\s*([^#]+)#(\d+)', re.IGNORECASE),
+        'price_format1': re.compile(r'💰\s*Price:\s*([\d.]+)\s+TON', re.IGNORECASE),
+        'price_format2': re.compile(r'You\s+received:\s*([\d.]+)\s+TON', re.IGNORECASE),
+        'link': re.compile(r'https://t\.me/nft/([^\s)]+)', re.IGNORECASE)
+    }
+    
+    MRKT_PATTERNS = {
+        'is_sale': re.compile(r'💸\s*Ваш\s+([^#]+)#(\d+).*продан\s+за', re.IGNORECASE),
+        'gift_info': re.compile(r'💸\s*Ваш\s+([^#]+)#(\d+)', re.IGNORECASE),
+        'price': re.compile(r'продан\s+за\s+([\d.]+)\s+TON', re.IGNORECASE),
+        'link': re.compile(r'https?://t\.me/nft/([^\s)]+)', re.IGNORECASE)
+    }
     
     @staticmethod
     async def parse_sale_message(message_text: str) -> Optional[Dict[str, Any]]:
@@ -68,73 +93,73 @@ class SaleMessageParser:
         """
         Парсит сообщение о продаже из TONNEL
         
-        Формат: "💸Ваш Input Key #3328 (https://t.me/nft/inputkey-3328) продан за 10 TON"
-        
-        Если ссылка отсутствует, генерирует её автоматически на основе названия и номера подарка.
+        Формат: "🎉 Gift Sold! 🎉 Your gift has been sold in premarket: Input Key #2002 (https://t.me/nft/InputKey-2002) for 6 TON"
         """
         try:
-            # Инициализируем logger
             import logging
             logger = logging.getLogger(__name__)
+            logger.info(f"Парсим TONNEL сообщение: {message_text[:200]}...")
             
-            # Ищем цену
-            price_match = re.search(r'продан за\s+([\d.]+)\s+TON', message_text)
+            # Проверяем, что это сообщение TONNEL
+            if not SaleMessageParser.TONNEL_PATTERNS['is_sale'].search(message_text):
+                return None
+            
+            # Извлекаем информацию о подарке
+            gift_match = SaleMessageParser.TONNEL_PATTERNS['gift_info'].search(message_text)
+            if not gift_match:
+                logger.error("Не удалось извлечь информацию о подарке из TONNEL сообщения")
+                return None
+            
+            gift_name = gift_match.group(1).strip()
+            gift_number = gift_match.group(2)
+            logger.info(f"Извлечено: gift_name='{gift_name}', gift_number='{gift_number}'")
+            
+            # Извлекаем цену
+            price_match = SaleMessageParser.TONNEL_PATTERNS['price'].search(message_text)
             if not price_match:
+                logger.error("Не удалось извлечь цену из TONNEL сообщения")
                 return None
             
             price = Decimal(price_match.group(1))
+            logger.info(f"Извлечена цена: {price} TON")
             
-            # Ищем ссылку на NFT и извлекаем данные
-            link_match = re.search(r'https://t\.me/nft/([^\s)]+)', message_text)
+            # Ищем ссылку на NFT
+            link_match = SaleMessageParser.TONNEL_PATTERNS['link'].search(message_text)
+            telegram_link = None
             
             if link_match:
-                # Если ссылка есть, извлекаем данные из неё
                 telegram_link = link_match.group(0)
-                try:
-                    nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                    return {
-                        'market': 'tonnel',
-                        'price': price,
-                        'currency': 'TON',
-                        'telegram_link': telegram_link,
-                        **nft_data
-                    }
-                except Exception as e:
-                    # Если не удалось получить данные из ссылки, возвращаем None
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Не удалось получить данные из ссылки TONNEL: {e}")
-                    return None
+                logger.info(f"Найдена ссылка: {telegram_link}")
             else:
-                # Если ссылки нет - генерируем её автоматически!
-                logger.info("Ссылка не найдена, генерируем автоматически")
+                # Генерируем ссылку автоматически
+                telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
+                logger.info(f"Сгенерирована ссылка: {telegram_link}")
+            
+            # Пытаемся получить данные из ссылки
+            try:
+                nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
+                logger.info(f"Получены данные NFT: {nft_data}")
                 
-                # Извлекаем название подарка и номер
-                gift_match = re.search(r'([^#]+)#(\d+)', message_text)
-                if gift_match:
-                    gift_name = gift_match.group(1).strip()
-                    gift_number = gift_match.group(2)
-                    
-                    # Генерируем ссылку
-                    telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
-                    logger.info(f"Сгенерирована ссылка: {telegram_link}")
-                    
-                    # Пытаемся получить данные из сгенерированной ссылки
-                    try:
-                        nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                        return {
-                            'market': 'tonnel',
-                            'price': price,
-                            'currency': 'TON',
-                            'telegram_link': telegram_link,
-                            **nft_data
-                        }
-                    except Exception as e:
-                        logger.error(f"Не удалось получить данные из сгенерированной ссылки: {e}")
-                        return None
-                else:
-                    logger.error("Не удалось извлечь название подарка и номер для генерации ссылки")
-                    return None
+                return {
+                    'market': 'tonnel',
+                    'price': price,
+                    'currency': 'TON',
+                    'telegram_link': telegram_link,
+                    **nft_data
+                }
+            except Exception as e:
+                logger.error(f"Не удалось получить данные из ссылки TONNEL: {e}")
+                # Возвращаем базовые данные без model и backdrop
+                return {
+                    'market': 'tonnel',
+                    'price': price,
+                    'currency': 'TON',
+                    'telegram_link': telegram_link,
+                    'gift_name': gift_name,
+                    'gift_model': 'Unknown',
+                    'gift_backdrop': 'Unknown',
+                    'gift_number': gift_number
+                }
                 
         except Exception as e:
             import logging
@@ -150,134 +175,133 @@ class SaleMessageParser:
         Поддерживаемые форматы:
         1. "🛒 Your premarket gift has been purchased!\n\n🎁 Gift: Input Key #3328 (https://t.me/nft/inputkey-3328)\n💰 Price: 10 TON"
         2. "💰 Snoop Dogg #126606 (https://t.me/nft/snoopdogg-126606) has been sold\nYou received: 1.444 TON"
-        
-        Если ссылка отсутствует, генерирует её автоматически на основе названия и номера подарка.
         """
         try:
-            # Логируем для диагностики
             import logging
             logger = logging.getLogger(__name__)
             logger.info(f"Парсим Portals сообщение: {message_text[:200]}...")
             
-            # Пробуем первый формат (с "Price:")
-            price_match = re.search(r'Price:\s+([\d.]+)\s+TON', message_text)
-            if price_match:
-                price = Decimal(price_match.group(1))
-                logger.info(f"Найден первый формат Portals, цена: {price}")
+            # Проверяем первый формат
+            if SaleMessageParser.PORTALS_PATTERNS['is_sale_format1'].search(message_text):
+                logger.info("Найден первый формат Portals")
                 
-                # Ищем ссылку на NFT и извлекаем данные
-                link_match = re.search(r'https://t\.me/nft/([^\s)]+)', message_text)
+                # Извлекаем информацию о подарке
+                gift_match = SaleMessageParser.PORTALS_PATTERNS['gift_info_format1'].search(message_text)
+                if not gift_match:
+                    logger.error("Не удалось извлечь информацию о подарке из первого формата Portals")
+                    return None
+                
+                gift_name = gift_match.group(1).strip()
+                gift_number = gift_match.group(2)
+                logger.info(f"Извлечено: gift_name='{gift_name}', gift_number='{gift_number}'")
+                
+                # Извлекаем цену
+                price_match = SaleMessageParser.PORTALS_PATTERNS['price_format1'].search(message_text)
+                if not price_match:
+                    logger.error("Не удалось извлечь цену из первого формата Portals")
+                    return None
+                
+                price = Decimal(price_match.group(1))
+                logger.info(f"Извлечена цена: {price} TON")
+                
+                # Ищем ссылку на NFT
+                link_match = SaleMessageParser.PORTALS_PATTERNS['link'].search(message_text)
+                telegram_link = None
                 
                 if link_match:
-                    # Если ссылка есть, извлекаем данные из неё
                     telegram_link = link_match.group(0)
-                    try:
-                        nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                        logger.info(f"Данные из ссылки: {nft_data}")
-                        
-                        return {
-                            'market': 'portals',
-                            'price': price,
-                            'currency': 'TON',
-                            'telegram_link': telegram_link,
-                            **nft_data
-                        }
-                    except Exception as e:
-                        logger.error(f"Не удалось получить данные из ссылки: {e}")
-                        # Возвращаем None вместо fallback данных
-                        return None
+                    logger.info(f"Найдена ссылка: {telegram_link}")
                 else:
-                    # Если ссылки нет - генерируем её автоматически!
-                    logger.info("Ссылка не найдена, генерируем автоматически")
+                    # Генерируем ссылку автоматически
+                    telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
+                    logger.info(f"Сгенерирована ссылка: {telegram_link}")
+                
+                # Пытаемся получить данные из ссылки
+                try:
+                    nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
+                    logger.info(f"Получены данные NFT: {nft_data}")
                     
-                    # Извлекаем название подарка и номер
-                    gift_match = re.search(r'Gift:\s+([^#]+)#(\d+)', message_text)
-                    if gift_match:
-                        gift_name = gift_match.group(1).strip()
-                        gift_number = gift_match.group(2)
-                        
-                        # Генерируем ссылку
-                        telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
-                        logger.info(f"Сгенерирована ссылка: {telegram_link}")
-                        
-                        # Пытаемся получить данные из сгенерированной ссылки
-                        try:
-                            nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                            logger.info(f"Данные из сгенерированной ссылки: {nft_data}")
-                            
-                            return {
-                                'market': 'portals',
-                                'price': price,
-                                'currency': 'TON',
-                                'telegram_link': telegram_link,
-                                **nft_data
-                            }
-                        except Exception as e:
-                            logger.error(f"Не удалось получить данные из сгенерированной ссылки: {e}")
-                            return None
-                    else:
-                        logger.error("Не удалось извлечь название подарка и номер для генерации ссылки")
-                        return None
+                    return {
+                        'market': 'portals',
+                        'price': price,
+                        'currency': 'TON',
+                        'telegram_link': telegram_link,
+                        **nft_data
+                    }
+                except Exception as e:
+                    logger.error(f"Не удалось получить данные из ссылки Portals: {e}")
+                    # Возвращаем базовые данные без model и backdrop
+                    return {
+                        'market': 'portals',
+                        'price': price,
+                        'currency': 'TON',
+                        'telegram_link': telegram_link,
+                        'gift_name': gift_name,
+                        'gift_model': 'Unknown',
+                        'gift_backdrop': 'Unknown',
+                        'gift_number': gift_number
+                    }
             
-            # Пробуем второй формат (с "You received:")
-            price_match = re.search(r'You received:\s+([\d.]+)\s+TON', message_text)
-            if price_match:
-                price = Decimal(price_match.group(1))
-                logger.info(f"Найден второй формат Portals, цена: {price}")
+            # Проверяем второй формат
+            elif SaleMessageParser.PORTALS_PATTERNS['is_sale_format2'].search(message_text):
+                logger.info("Найден второй формат Portals")
                 
-                # Ищем ссылку на NFT и извлекаем данные
-                link_match = re.search(r'https://t\.me/nft/([^\s)]+)', message_text)
+                # Извлекаем информацию о подарке и цену одновременно
+                gift_match = SaleMessageParser.PORTALS_PATTERNS['gift_info_format2'].search(message_text)
+                if not gift_match:
+                    logger.error("Не удалось извлечь информацию о подарке из второго формата Portals")
+                    return None
+                
+                gift_name = gift_match.group(1).strip()
+                gift_number = gift_match.group(2)
+                logger.info(f"Извлечено: gift_name='{gift_name}', gift_number='{gift_number}'")
+                
+                # Извлекаем цену
+                price_match = SaleMessageParser.PORTALS_PATTERNS['price_format2'].search(message_text)
+                if not price_match:
+                    logger.error("Не удалось извлечь цену из второго формата Portals")
+                    return None
+                
+                price = Decimal(price_match.group(1))
+                logger.info(f"Извлечена цена: {price} TON")
+                
+                # Ищем ссылку на NFT
+                link_match = SaleMessageParser.PORTALS_PATTERNS['link'].search(message_text)
+                telegram_link = None
                 
                 if link_match:
-                    # Если ссылка есть, извлекаем данные из неё
                     telegram_link = link_match.group(0)
-                    try:
-                        nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                        logger.info(f"Данные из ссылки: {nft_data}")
-                        
-                        return {
-                            'market': 'portals',
-                            'price': price,
-                            'currency': 'TON',
-                            'telegram_link': telegram_link,
-                            **nft_data
-                        }
-                    except Exception as e:
-                        logger.error(f"Не удалось получить данные из ссылки: {e}")
-                        # Возвращаем None вместо fallback данных
-                        return None
+                    logger.info(f"Найдена ссылка: {telegram_link}")
                 else:
-                    # Если ссылки нет - генерируем её автоматически!
-                    logger.info("Ссылка не найдена, генерируем автоматически")
+                    # Генерируем ссылку автоматически
+                    telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
+                    logger.info(f"Сгенерирована ссылка: {telegram_link}")
+                
+                # Пытаемся получить данные из ссылки
+                try:
+                    nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
+                    logger.info(f"Получены данные NFT: {nft_data}")
                     
-                    # Извлекаем название подарка и номер
-                    gift_match = re.search(r'([^#]+)#(\d+)', message_text)
-                    if gift_match:
-                        gift_name = gift_match.group(1).strip()
-                        gift_number = gift_match.group(2)
-                        
-                        # Генерируем ссылку
-                        telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
-                        logger.info(f"Сгенерирована ссылка: {telegram_link}")
-                        
-                        # Пытаемся получить данные из сгенерированной ссылки
-                        try:
-                            nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                            logger.info(f"Данные из сгенерированной ссылки: {nft_data}")
-                            
-                            return {
-                                'market': 'portals',
-                                'price': price,
-                                'currency': 'TON',
-                                'telegram_link': telegram_link,
-                                **nft_data
-                            }
-                        except Exception as e:
-                            logger.error(f"Не удалось получить данные из сгенерированной ссылки: {e}")
-                            return None
-                    else:
-                        logger.error("Не удалось извлечь название подарка и номер для генерации ссылки")
-                        return None
+                    return {
+                        'market': 'portals',
+                        'price': price,
+                        'currency': 'TON',
+                        'telegram_link': telegram_link,
+                        **nft_data
+                    }
+                except Exception as e:
+                    logger.error(f"Не удалось получить данные из ссылки Portals: {e}")
+                    # Возвращаем базовые данные без model и backdrop
+                    return {
+                        'market': 'portals',
+                        'price': price,
+                        'currency': 'TON',
+                        'telegram_link': telegram_link,
+                        'gift_name': gift_name,
+                        'gift_model': 'Unknown',
+                        'gift_backdrop': 'Unknown',
+                        'gift_number': gift_number
+                    }
             
             # Если ни один формат не подошел
             logger.info("Не удалось распарсить Portals сообщение")
@@ -295,73 +319,72 @@ class SaleMessageParser:
         Парсит сообщение о продаже из MRKT
         
         Формат: "💸Ваш Stellar Rocket #33307 (http://t.me/nft/StellarRocket-33307) продан за 1.6 TON"
-        
-        Если ссылка отсутствует, генерирует её автоматически на основе названия и номера подарка.
         """
         try:
-            # Инициализируем logger
             import logging
             logger = logging.getLogger(__name__)
+            logger.info(f"Парсим MRKT сообщение: {message_text[:200]}...")
             
-            # Ищем цену
-            price_match = re.search(r'продан за\s+([\d.]+)\s+TON', message_text)
+            # Проверяем, что это сообщение MRKT
+            if not SaleMessageParser.MRKT_PATTERNS['is_sale'].search(message_text):
+                return None
+            
+            # Извлекаем информацию о подарке
+            gift_match = SaleMessageParser.MRKT_PATTERNS['gift_info'].search(message_text)
+            if not gift_match:
+                logger.error("Не удалось извлечь информацию о подарке из MRKT сообщения")
+                return None
+            
+            gift_name = gift_match.group(1).strip()
+            gift_number = gift_match.group(2)
+            logger.info(f"Извлечено: gift_name='{gift_name}', gift_number='{gift_number}'")
+            
+            # Извлекаем цену
+            price_match = SaleMessageParser.MRKT_PATTERNS['price'].search(message_text)
             if not price_match:
+                logger.error("Не удалось извлечь цену из MRKT сообщения")
                 return None
             
             price = Decimal(price_match.group(1))
+            logger.info(f"Извлечена цена: {price} TON")
             
-            # Ищем ссылку на NFT и извлекаем данные
-            # Поддерживаем как http://t.me/nft/ так и https://t.me/nft/
-            link_match = re.search(r'https?://t\.me/nft/([^\s)]+)', message_text)
+            # Ищем ссылку на NFT
+            link_match = SaleMessageParser.MRKT_PATTERNS['link'].search(message_text)
+            telegram_link = None
             
             if link_match:
-                # Если ссылка есть, извлекаем данные из неё
                 telegram_link = link_match.group(0)
-                try:
-                    nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                    return {
-                        'market': 'mrkt',
-                        'price': price,
-                        'currency': 'TON',
-                        'telegram_link': telegram_link,
-                        **nft_data
-                    }
-                except Exception as e:
-                    # Если не удалось получить данные из ссылки, возвращаем None
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Не удалось получить данные из ссылки MRKT: {e}")
-                    return None
+                logger.info(f"Найдена ссылка: {telegram_link}")
             else:
-                # Если ссылки нет - генерируем её автоматически!
-                logger.info("Ссылка не найдена, генерируем автоматически")
+                # Генерируем ссылку автоматически
+                telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
+                logger.info(f"Сгенерирована ссылка: {telegram_link}")
+            
+            # Пытаемся получить данные из ссылки
+            try:
+                nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
+                logger.info(f"Получены данные NFT: {nft_data}")
                 
-                # Извлекаем название подарка и номер
-                gift_match = re.search(r'([^#]+)#(\d+)', message_text)
-                if gift_match:
-                    gift_name = gift_match.group(1).strip()
-                    gift_number = gift_match.group(2)
-                    
-                    # Генерируем ссылку
-                    telegram_link = SaleMessageParser._generate_telegram_link(gift_name, gift_number)
-                    logger.info(f"Сгенерирована ссылка: {telegram_link}")
-                    
-                    # Пытаемся получить данные из сгенерированной ссылки
-                    try:
-                        nft_data = await SaleMessageParser._extract_nft_data_from_link(telegram_link)
-                        return {
-                            'market': 'mrkt',
-                            'price': price,
-                            'currency': 'TON',
-                            'telegram_link': telegram_link,
-                            **nft_data
-                        }
-                    except Exception as e:
-                        logger.error(f"Не удалось получить данные из сгенерированной ссылки: {e}")
-                        return None
-                else:
-                    logger.error("Не удалось извлечь название подарка и номер для генерации ссылки")
-                    return None
+                return {
+                    'market': 'mrkt',
+                    'price': price,
+                    'currency': 'TON',
+                    'telegram_link': telegram_link,
+                    **nft_data
+                }
+            except Exception as e:
+                logger.error(f"Не удалось получить данные из ссылки MRKT: {e}")
+                # Возвращаем базовые данные без model и backdrop
+                return {
+                    'market': 'mrkt',
+                    'price': price,
+                    'currency': 'TON',
+                    'telegram_link': telegram_link,
+                    'gift_name': gift_name,
+                    'gift_model': 'Unknown',
+                    'gift_backdrop': 'Unknown',
+                    'gift_number': gift_number
+                }
                 
         except Exception as e:
             import logging
@@ -445,26 +468,25 @@ class SaleMessageParser:
         Returns:
             True если это сообщение о продаже
         """
-        sale_indicators = [
-            'Gift Sold',
-            'gift has been sold',
-            'gift has been purchased',
-            'продан за',
-            'has been sold',
-            'You received:'
-        ]
-        
         # Логируем для диагностики
         import logging
         logger = logging.getLogger(__name__)
         logger.info(f"Проверяем сообщение на продажу: {message_text[:100]}...")
         
-        for indicator in sale_indicators:
-            if indicator.lower() in message_text.lower():
-                logger.info(f"Найден индикатор продажи: '{indicator}'")
+        # Проверяем паттерны для каждого маркета
+        patterns_to_check = [
+            SaleMessageParser.TONNEL_PATTERNS['is_sale'],
+            SaleMessageParser.PORTALS_PATTERNS['is_sale_format1'],
+            SaleMessageParser.PORTALS_PATTERNS['is_sale_format2'],
+            SaleMessageParser.MRKT_PATTERNS['is_sale']
+        ]
+        
+        for pattern in patterns_to_check:
+            if pattern.search(message_text):
+                logger.info(f"Найден паттерн продажи: {pattern.pattern}")
                 return True
         
-        logger.info("Индикаторы продажи не найдены")
+        logger.info("Паттерны продажи не найдены")
         return False
 
     @staticmethod

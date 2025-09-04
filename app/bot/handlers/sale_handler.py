@@ -56,33 +56,6 @@ async def handle_sale_message(message: Message, state: FSMContext):
         logger = logging.getLogger(__name__)
         logger.info(f"Обработка сообщения о продаже от пользователя {message.from_user.id}: {message.text[:200]}...")
         
-        # ДЕТАЛЬНАЯ ДИАГНОСТИКА В SALE_HANDLER
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Длина сообщения: {len(message.text)} символов")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Полный текст: {repr(message.text)}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Содержит ссылку t.me: {'t.me' in message.text}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Содержит ссылку nft: {'nft' in message.text}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Содержит скобки: {'(' in message.text and ')' in message.text}")
-        
-        # ДЕТАЛЬНАЯ ДИАГНОСТИКА ОБЪЕКТА В SALE_HANDLER
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Тип сообщения: {type(message)}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: ID сообщения: {message.message_id}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: ID чата: {message.chat.id}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Тип чата: {message.chat.type}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Переслано из: {message.forward_from_chat.title if message.forward_from_chat else 'Нет'}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Переслано от: {getattr(message, 'forward_from_user', None) or getattr(message, 'forward_from', None) or 'Нет'}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Дата: {message.date}")
-        
-        # ДИАГНОСТИКА ТЕКСТА ПО СИМВОЛАМ В SALE_HANDLER
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Первые 100 символов: {repr(message.text[:100])}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Последние 100 символов: {repr(message.text[-100:])}")
-        logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: Все символы по порядку:")
-        for i, char in enumerate(message.text):
-            if i < 200:  # Ограничиваем вывод
-                logger.info(f"   [{i:3d}] '{char}' (код: {ord(char):3d})")
-            else:
-                logger.info(f"🔍 SALE_HANDLER ДИАГНОСТИКА: ... и еще {len(message.text) - 200} символов")
-                break
-        
         # Проверяем, является ли сообщение сообщением о продаже
         is_sale = SaleMessageParser.is_sale_message(message.text)
         logger.info(f"Сообщение определено как продажа: {is_sale}")
@@ -203,13 +176,16 @@ async def test_sale_parser_command(message: Message):
 Your gift has been sold in premarket: Input Key #2002 (https://t.me/nft/InputKey-2002) for 6 TON.
 You have 21 days to send the gift to @giftrelayer, if you do not send the gift within 21 days, the buyer will receive your collateral of 1.200 TON.""",
         
-        'portals': """🛒 Your premarket gift has been purchased!
+        'portals_format1': """🛒 Your premarket gift has been purchased!
 
 🎁 Gift: Input Key #3328 (https://t.me/nft/inputkey-3328)
 💰 Price: 10 TON
 ⏰ Transfer deadline: 23.09.2025 11:57
 
 ⚠️ Don't forget to transfer the gift on time to avoid penalties!""",
+        
+        'portals_format2': """💰 Snoop Dogg #126606 (https://t.me/nft/snoopdogg-126606) has been sold
+You received: 1.444 TON""",
         
         'mrkt': """💸Ваш Stellar Rocket #33307 (http://t.me/nft/StellarRocket-33307) продан за 1.6 TON"""
     }
@@ -257,8 +233,9 @@ async def demo_sale_command(message: Message):
         "   • Если позиция есть - закроет её и пересчитает PnL\n"
         "   • Если позиции нет - спросит цену покупки\n\n"
         "💡 <b>Поддерживаемые форматы:</b>\n"
-        "• Tonnel: \"🎉 Gift Sold! 🎉 Your gift has been sold... for X TON\"\n"
-        "• Portals: \"🛒 Your premarket gift has been purchased! Price: X TON\"\n"
+        "• Tonnel: \"🎉 Gift Sold! 🎉 Your gift has been sold in premarket: [Gift] #XXX for X TON\"\n"
+        "• Portals: \"🛒 Your premarket gift has been purchased! 🎁 Gift: [Gift] #XXX 💰 Price: X TON\"\n"
+        "• Portals: \"💰 [Gift] #XXX has been sold You received: X TON\"\n"
         "• MRKT: \"💸Ваш [Asset] #XXX продан за X.X TON\"\n\n"
         "🔄 <b>Попробуйте переслать сообщение о продаже!</b>"
     )
@@ -277,8 +254,9 @@ async def test_forward_command(message: Message):
         "3️⃣ Если это сообщение о продаже - бот его обработает\n"
         "4️⃣ Если нет - бот покажет поддерживаемые форматы\n\n"
         "💡 <b>Примеры сообщений о продаже:</b>\n"
-        "• 🎉 Gift Sold! 🎉 Your gift has been sold... for 6 TON\n"
-        "• 🛒 Your premarket gift has been purchased! Price: 10 TON\n"
+        "• 🎉 Gift Sold! 🎉 Your gift has been sold in premarket: Input Key #2002 for 6 TON\n"
+        "• 🛒 Your premarket gift has been purchased! 🎁 Gift: Input Key #3328 💰 Price: 10 TON\n"
+        "• 💰 Snoop Dogg #126606 has been sold You received: 1.444 TON\n"
         "• 💸Ваш Stellar Rocket #33307 продан за 1.6 TON\n\n"
         "🔄 <b>Попробуйте переслать сообщение!</b>"
     )
@@ -300,7 +278,7 @@ async def sales_menu_handler(message: Message):
         "   Команда /demo_sale - подробное описание работы\n\n"
         "💡 <b>Поддерживаемые маркеты:</b>\n"
         "• 🏪 <b>Tonnel</b> - сообщения о продаже подарков\n"
-        "• 🏪 <b>Portals</b> - уведомления о покупке подарков\n"
+        "• 🏪 <b>Portals</b> - уведомления о покупке подарков (2 формата)\n"
         "• 🏪 <b>MRKT</b> - сообщения о продаже активов\n\n"
         "🔄 <b>Попробуйте переслать сообщение о продаже!</b>"
     )
@@ -326,16 +304,14 @@ async def handle_forwarded_message(message: Message, state: FSMContext):
         # Логируем пересланное сообщение для диагностики
         import logging
         logger = logging.getLogger(__name__)
-        logger.info(f"🔍 ОТЛАДКА: Получено пересланное сообщение от пользователя {message.from_user.id}")
-        logger.info(f"🔍 ОТЛАДКА: Текст сообщения: {message.text[:200]}...")
-        logger.info(f"🔍 ОТЛАДКА: От чата: {message.forward_from_chat.title if message.forward_from_chat else 'Неизвестно'}")
+        logger.info(f"Получено пересланное сообщение от пользователя {message.from_user.id}: {message.text[:200]}...")
         
         # Проверяем, является ли сообщение сообщением о продаже
         is_sale = SaleMessageParser.is_sale_message(message.text)
-        logger.info(f"🔍 ОТЛАДКА: Сообщение определено как продажа: {is_sale}")
+        logger.info(f"Сообщение определено как продажа: {is_sale}")
         
         if not is_sale:
-            logger.info("🔍 ОТЛАДКА: Сообщение не является сообщением о продаже, пропускаем")
+            logger.info("Сообщение не является сообщением о продаже, пропускаем")
             # Отправляем пользователю информацию о том, что сообщение получено, но не распознано
             await message.answer(
                 f"🔍 <b>Сообщение получено, но не распознано как продажа</b>\n\n"
