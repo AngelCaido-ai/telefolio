@@ -150,6 +150,32 @@ def update_portals_prices_legacy():
                     logger.warning("Получена ошибка Rate Limiting (429). Делаем паузу на 60 секунд...")
                     time.sleep(60)  # Пауза 1 минута
                     logger.info("Пауза завершена. Продолжаем обновление цен...")
+                # Проверяем 401 Unauthorized / проблемы авторизации токена Portals
+                elif (
+                    "401" in error_message
+                    or "Unauthorized" in error_message
+                    or "AUTH_KEY_UNREGISTERED" in error_message
+                    or "AUTH_KEY_INVALID" in error_message
+                ):
+                    logger.warning("⚠️ Обнаружена 401/Unauthorized ошибка Portals API. Инициируем обновление токена и перезапуск задачи.")
+                    try:
+                        from app.jobs.tasks.portals_token_updater import force_refresh_portals_token
+                        # Запускаем синхронно, чтобы быстрее восстановиться
+                        force_refresh_portals_token.delay()
+                        logger.info("🔄 Задача принудительного обновления токена отправлена")
+                    except Exception as send_err:
+                        logger.error(f"Не удалось отправить задачу обновления токена: {send_err}")
+                    try:
+                        # Планируем повторный запуск апдейтера через 2 минуты
+                        update_portals_prices_legacy.apply_async(countdown=120)
+                        logger.info("🕒 Повторный запуск update_portals_prices_legacy запланирован через 120 сек")
+                    except Exception as sched_err:
+                        logger.error(f"Не удалось запланировать повторный запуск: {sched_err}")
+                    # Прерываем дальнейшие запросы в текущем запуске
+                    return {
+                        "status": "retry_scheduled",
+                        "message": "Token refresh initiated due to 401; retry scheduled in 120s",
+                    }
                 
                 error_count += 1
                 continue

@@ -99,7 +99,7 @@ class RateLimitMonitor:
         # Сбрасываем время последней 429 ошибки
         self.last_429_time = None
     
-    def get_adaptive_delay(self, base_delay: float = 2.0) -> float:
+    def get_adaptive_delay(self, base_delay: float = 3.0) -> float:
         """Получить адаптивную задержку между запросами"""
         if not self.requests_before_429:
             return base_delay
@@ -277,6 +277,31 @@ def update_portals_prices():
                 if "429" in error_message or "Too Many Requests" in error_message:
                     rate_limit_monitor.record_429_error()
                     rate_limit_monitor.wait_for_recovery()
+                # Проверяем 401 Unauthorized / проблемы авторизации токена Portals
+                elif (
+                    "401" in error_message
+                    or "Unauthorized" in error_message
+                    or "AUTH_KEY_UNREGISTERED" in error_message
+                    or "AUTH_KEY_INVALID" in error_message
+                ):
+                    logger.warning("⚠️ Обнаружена 401/Unauthorized ошибка Portals API. Инициируем обновление токена и перезапуск задачи.")
+                    try:
+                        # Запускаем фоновое принудительное обновление токена
+                        celery_app.send_task('force_refresh_portals_token')
+                        logger.info("🔄 Задача принудительного обновления токена отправлена")
+                    except Exception as send_err:
+                        logger.error(f"Не удалось отправить задачу обновления токена: {send_err}")
+                    try:
+                        # Планируем повторный запуск апдейтера через 2 минуты
+                        update_portals_prices.apply_async(countdown=120)
+                        logger.info("🕒 Повторный запуск update_portals_prices запланирован через 120 сек")
+                    except Exception as sched_err:
+                        logger.error(f"Не удалось запланировать повторный запуск: {sched_err}")
+                    # Прерываем дальнейшие запросы в текущем запуске
+                    return {
+                        "status": "retry_scheduled",
+                        "message": "Token refresh initiated due to 401; retry scheduled in 120s",
+                    }
                 else:
                     error_count += 1
                     continue

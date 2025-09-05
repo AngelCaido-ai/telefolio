@@ -62,7 +62,7 @@ async def handle_sale_message(message: Message, state: FSMContext):
         
         if not is_sale:
             logger.info("Сообщение не является сообщением о продаже, пропускаем")
-            return  # Не обрабатываем, если это не сообщение о продаже
+            return
         
         # Парсим сообщение о продаже
         sale_data = await SaleMessageParser.parse_sale_message(message.text)
