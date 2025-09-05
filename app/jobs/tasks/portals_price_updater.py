@@ -43,18 +43,28 @@ def update_portals_prices_legacy():
         # Получаем сессию базы данных
         db = next(get_db())
         
-        # Получаем все активы типа GIFT из области OFFCHAIN_STARS
+        # Получаем все активы типа GIFT из области OFFCHAIN_STARS, отсортированные по приоритету
         assets = db.query(Asset).filter(
             Asset.type == AssetType.GIFT,
             Asset.domain == AssetDomain.OFFCHAIN_STARS,
             Asset.is_active == True
-        ).all()
+        ).order_by(Asset.order.asc()).all()
         
         if not assets:
             logger.info("Нет активов для обновления цен")
             return {"status": "success", "updated": 0}
         
         logger.info(f"Найдено {len(assets)} активов для обновления цен")
+        
+        # Логируем информацию о приоритетах
+        priority_stats = {}
+        for asset in assets:
+            priority = asset.order
+            if priority not in priority_stats:
+                priority_stats[priority] = 0
+            priority_stats[priority] += 1
+        
+        logger.info(f"Распределение по приоритетам: {priority_stats}")
         
         # Создаем сервис Portals
         portals_service = PortalsService(db)
@@ -68,7 +78,7 @@ def update_portals_prices_legacy():
         
         for i, asset in enumerate(assets):
             try:
-                logger.info(f"Обновляем цену для актива: {asset.gift_name} {asset.gift_model} {asset.gift_background}")
+                logger.info(f"Обновляем цену для актива (приоритет {asset.order}): {asset.gift_name} {asset.gift_model} {asset.gift_background}")
                 
                 # Создаем запрос по коллекции, модели и фону (как в giftfolio.py)
                 search_request = PortalsSearchRequest(

@@ -85,6 +85,9 @@ class Asset(Base):
     # Статусы
     is_active = Column(Boolean, default=True)
     
+    # Приоритет при запросе цен (чем больше, тем менее приоритетный)
+    order = Column(Integer, default=1, nullable=False)
+    
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
     
@@ -123,6 +126,7 @@ class Asset(Base):
     __table_args__ = (
         Index('idx_asset_type_domain', 'type', 'domain'),
         Index('idx_asset_rarity', 'rarity'),
+        Index('idx_asset_order', 'order'),
     )
 
 
