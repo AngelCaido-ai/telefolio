@@ -157,3 +157,5 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+portals_token.txt
+telefolio_auth.session
