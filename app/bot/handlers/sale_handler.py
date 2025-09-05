@@ -187,6 +187,15 @@ You have 21 days to send the gift to @giftrelayer, if you do not send the gift w
         'portals_format2': """💰 Snoop Dogg #126606 (https://t.me/nft/snoopdogg-126606) has been sold
 You received: 1.444 TON""",
         
+        'portals_format3': """✅ Premarket transfer completed successfully!
+
+🎁 Gift: Moon Pendant #69777 (https://t.me/nft/moonpendant-69777)
+💰 You received: 2.85 TON
+💰 Collateral returned: 1.5 TON
+💰 Total: 4.35 TON
+
+Thank you for completing the transfer on time!""",
+        
         'mrkt': """💸Ваш Stellar Rocket #33307 (http://t.me/nft/StellarRocket-33307) продан за 1.6 TON"""
     }
     
