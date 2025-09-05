@@ -19,6 +19,74 @@ from app.bot.utils.sale_message_parser import SaleMessageParser
 from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
 from config import settings
 
+
+async def send_long_message(message_or_callback, text: str, parse_mode: str = "HTML", max_length: int = 3500):
+    """
+    Отправляет длинное сообщение, разбивая его на части если необходимо.
+    Сохраняет целостность логических блоков (позиций).
+    
+    Args:
+        message_or_callback: Message или CallbackQuery объект
+        text: Текст для отправки
+        parse_mode: Режим парсинга (по умолчанию HTML)
+        max_length: Максимальная длина одного сообщения
+    """
+    if len(text) <= max_length:
+        await message_or_callback.answer(text, parse_mode=parse_mode)
+        return
+    
+    # Разбиваем на части, сохраняя целостность позиций
+    lines = text.split('\n')
+    current_message = ""
+    i = 0
+    
+    while i < len(lines):
+        line = lines[i]
+        
+        # Проверяем, не является ли это началом новой позиции
+        is_position_start = line.startswith('#') and '—' in line
+        
+        if is_position_start:
+            # Это начало позиции - проверяем, есть ли следующая строка с деталями
+            next_line = lines[i + 1] if i + 1 < len(lines) else ""
+            is_details_line = next_line.startswith('   ') and ('Продажа:' in next_line or 'Цена продажи:' in next_line)
+            
+            if is_details_line:
+                # Позиция состоит из двух строк - объединяем их
+                position_block = line + '\n' + next_line + '\n'
+                
+                if len(current_message + position_block) > max_length:
+                    # Отправляем текущую часть
+                    if current_message:
+                        await message_or_callback.answer(current_message, parse_mode=parse_mode)
+                    current_message = position_block
+                else:
+                    current_message += position_block
+                
+                i += 2  # Пропускаем обе строки позиции
+            else:
+                # Обычная строка, начинающаяся с #
+                if len(current_message + line + '\n') > max_length:
+                    if current_message:
+                        await message_or_callback.answer(current_message, parse_mode=parse_mode)
+                    current_message = line + '\n'
+                else:
+                    current_message += line + '\n'
+                i += 1
+        else:
+            # Обычная строка
+            if len(current_message + line + '\n') > max_length:
+                if current_message:
+                    await message_or_callback.answer(current_message, parse_mode=parse_mode)
+                current_message = line + '\n'
+            else:
+                current_message += line + '\n'
+            i += 1
+    
+    # Отправляем последнюю часть
+    if current_message:
+        await message_or_callback.answer(current_message, parse_mode=parse_mode)
+
 router = Router()
 
 # Модульный кэш пакета по пользователю (fallback на случай проблем с FSM storage)
@@ -106,7 +174,6 @@ async def process_sale_message(message: Message, state: FSMContext, sale_data: d
             
             # Ищем актив по названию подарка, модели и backdrop
             asset = db.query(Asset).filter(
-                Asset.is_active == True,
                 Asset.gift_name.ilike(f"%{sale_data['gift_name']}%"),
                 Asset.gift_model.ilike(f"%{sale_data['gift_model']}%"),
                 Asset.gift_background.ilike(f"%{sale_data['gift_backdrop']}%")
@@ -358,7 +425,6 @@ async def handle_forwarded_message(message: Message, state: FSMContext):
                 
                 # Ищем актив по названию подарка, модели и backdrop
                 asset = db.query(Asset).filter(
-                    Asset.is_active == True,
                     Asset.gift_name.ilike(f"%{sale_data['gift_name']}%"),
                     Asset.gift_model.ilike(f"%{sale_data['gift_model']}%"),
                     Asset.gift_background.ilike(f"%{sale_data['gift_backdrop']}%")
@@ -568,7 +634,10 @@ async def process_buy_price_input(message: Message, state: FSMContext):
                     f"#{idx} — {s['asset_name']} / {s['asset_model']} / {s['asset_background']}\n"
                     f"   Продажа: {sd.get('price')} {sd.get('currency')} | Покупка: {s.get('buy_price')} TON\n"
                 )
-            await message.answer("\n".join(summary_lines), parse_mode="HTML")
+            
+            # Отправляем резюме с сохранением целостности позиций
+            full_message = "\n".join(summary_lines)
+            await send_long_message(message, full_message)
             await message.answer("✅ Подтвердите обработку всех позиций или отмените.", reply_markup=get_batch_confirmation_keyboard())
             await state.set_state(SaleHandlerStates.waiting_for_batch_confirmation)
             return
@@ -620,10 +689,14 @@ async def close_position_and_calculate_pnl(
         position.is_closed = True
         position.closed_at = db.query(func.now()).scalar()
         # Конвертируем в Decimal для сохранения в БД (может быть float или Decimal)
-        if isinstance(sale_data['price'], (int, float)):
-            position.sell_price = Decimal(str(sale_data['price']))
-        else:
-            position.sell_price = sale_data['price']
+        try:
+            if isinstance(sale_data['price'], (int, float)):
+                position.sell_price = Decimal(str(sale_data['price']))
+            else:
+                position.sell_price = sale_data['price']
+        except (InvalidOperation, ValueError, TypeError) as e:
+            logger.error(f"Некорректная цена продажи в close_position_and_calculate_pnl: {sale_data['price']} (тип: {type(sale_data['price'])}) - {e}")
+            raise ValueError(f"Некорректная цена продажи: {sale_data['price']}")
         position.sell_currency = Currency(sale_data['currency'])
         
         # Рассчитываем PnL
@@ -716,7 +789,10 @@ async def on_view_batch(callback: CallbackQuery, state: FSMContext):
             f"#{idx} — {sale.get('asset_name')} / {sale.get('asset_model')} / {sale.get('asset_background')}\n"
             f"   Цена продажи: {sale_info.get('price')} {sale_info.get('currency')} | Статус: {status}\n"
         )
-    await callback.message.answer("\n".join(lines), parse_mode="HTML")
+    
+    # Отправляем список пакета с сохранением целостности позиций
+    full_message = "\n".join(lines)
+    await send_long_message(callback.message, full_message)
     await callback.answer()
 
 
@@ -801,7 +877,19 @@ async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
                             continue
 
                         position = open_pos_map.get(asset_id)
-                        buy_price = Decimal(str(sale.get('buy_price', '0')))
+                        
+                        # Безопасное преобразование buy_price в Decimal
+                        try:
+                            buy_price_raw = sale.get('buy_price', '0')
+                            if buy_price_raw is None:
+                                buy_price_raw = '0'
+                            buy_price = Decimal(str(buy_price_raw))
+                        except (InvalidOperation, ValueError, TypeError) as e:
+                            logger.warning(f"Некорректная цена покупки для позиции #{idx}: {buy_price_raw} (тип: {type(buy_price_raw)}) - {e}")
+                            failures += 1
+                            summary_lines.append(f"#{idx} — некорректная цена покупки: {buy_price_raw}")
+                            continue
+                        
                         if position is None:
                             if buy_price <= 0:
                                 failures += 1
@@ -818,16 +906,26 @@ async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
                             db.add(position)
 
                         sale_data = sale.get('sale_data', {})
-                        sell_price = sale_data.get('price')
+                        sell_price_raw = sale_data.get('price')
                         sell_currency = sale_data.get('currency', Currency.TON.value)
-                        if sell_price is None:
+                        
+                        if sell_price_raw is None:
                             failures += 1
                             summary_lines.append(f"#{idx} — нет цены продажи")
+                            continue
+                        
+                        # Безопасное преобразование sell_price в Decimal
+                        try:
+                            sell_price = Decimal(str(sell_price_raw))
+                        except (InvalidOperation, ValueError, TypeError) as e:
+                            logger.warning(f"Некорректная цена продажи для позиции #{idx}: {sell_price_raw} (тип: {type(sell_price_raw)}) - {e}")
+                            failures += 1
+                            summary_lines.append(f"#{idx} — некорректная цена продажи: {sell_price_raw}")
                             continue
 
                         position.is_closed = True
                         position.closed_at = db.query(func.now()).scalar()
-                        position.sell_price = Decimal(str(sell_price))
+                        position.sell_price = sell_price
                         position.sell_currency = Currency(sell_currency)
 
                         pnl = position.sell_price - position.buy_price
@@ -858,7 +956,10 @@ async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
             await state.clear()
 
             summary_lines.append(f"\n✅ Успешно: {successes} | ❌ Ошибок: {failures}")
-            await callback.message.answer("\n".join(summary_lines), parse_mode="HTML")
+            
+            # Отправляем результаты с сохранением целостности позиций
+            full_message = "\n".join(summary_lines)
+            await send_long_message(callback.message, full_message)
         finally:
             db.close()
     await callback.answer()
