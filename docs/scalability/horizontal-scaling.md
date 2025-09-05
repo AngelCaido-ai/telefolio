@@ -494,3 +494,4 @@ asyncio.run(test_failover())
 - **PostgreSQL connections** - лимит соединений
 - **Redis memory** - ограничения памяти
 - **Network latency** - задержки между сервисами
+

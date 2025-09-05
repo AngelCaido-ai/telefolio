@@ -658,3 +658,4 @@ async def test_message_processing_performance():
     messages_per_second = len(messages) / total_time
     assert messages_per_second > 10  # Минимум 10 сообщений в секунду
 ```
+

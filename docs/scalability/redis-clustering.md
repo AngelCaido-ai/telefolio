@@ -296,3 +296,4 @@ redis-server --appendonly yes
 1. Проверить нагрузку: `redis-cli info stats`
 2. Оптимизировать команды
 3. Увеличить ресурсы сервера
+

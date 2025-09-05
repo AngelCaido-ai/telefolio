@@ -68,5 +68,12 @@ class Settings:
         self.price_cache_ttl = 900  # 15 минут
         self.alert_cooldown = 3600  # 1 час
 
+        # --- DB Pool & Concurrency tuning ---
+        self.db_pool_size = int(os.getenv("DB_POOL_SIZE", "20"))
+        self.db_max_overflow = int(os.getenv("DB_MAX_OVERFLOW", "40"))
+        self.db_pool_timeout = int(os.getenv("DB_POOL_TIMEOUT", "60"))
+        self.db_pool_recycle = int(os.getenv("DB_POOL_RECYCLE", "300"))
+        self.db_max_concurrency = int(os.getenv("DB_MAX_CONCURRENCY", "20"))
+
 
 settings = Settings()

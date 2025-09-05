@@ -534,3 +534,4 @@ async def handle_message(message: Message):
     # Обработка сообщения
     pass
 ```
+

@@ -17,6 +17,7 @@ from app.database.models import User, Position, Asset, Currency
 from app.bot.keyboards import get_main_menu, get_confirmation_keyboard, get_batch_processing_keyboard, get_start_processing_keyboard, get_batch_confirmation_keyboard
 from app.bot.utils.sale_message_parser import SaleMessageParser
 from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
+from config import settings
 
 router = Router()
 
@@ -25,6 +26,8 @@ USER_BATCHES: Dict[str, List[dict]] = {}
 USER_START_PROMPT_SENT: Dict[str, bool] = {}
 USER_PROMPT_TASKS: Dict[str, asyncio.Task] = {}
 
+# Ограничение одновременных БД-операций из обработчиков
+DB_SEMAPHORE = asyncio.Semaphore(settings.db_max_concurrency)
 
 def convert_sale_data_to_json_serializable(sale_data: dict) -> dict:
     """
@@ -344,159 +347,160 @@ async def handle_forwarded_message(message: Message, state: FSMContext):
             )
             return
         
-        # Получаем пользователя
-        db: Session = next(get_db())
-        try:
-            user = db.query(User).filter(User.tg_id == str(message.from_user.id)).first()
-            if not user:
-                await message.answer("❌ Пользователь не найден. Используйте /start")
-                return
-            
-            # Ищем актив по названию подарка, модели и backdrop
-            asset = db.query(Asset).filter(
-                Asset.is_active == True,
-                Asset.gift_name.ilike(f"%{sale_data['gift_name']}%"),
-                Asset.gift_model.ilike(f"%{sale_data['gift_model']}%"),
-                Asset.gift_background.ilike(f"%{sale_data['gift_backdrop']}%")
-            ).first()
-            
-            if not asset:
-                await message.answer(
-                    f"❌ Актив '{sale_data['gift_name']}' (модель: {sale_data['gift_model']}, backdrop: {sale_data['gift_backdrop']}) не найден в базе данных.\n"
-                    f"Сначала добавьте его в портфель через команду /add"
-                )
-                return
-            
-            # Ищем открытую позицию пользователя по этому активу
-            position = db.query(Position).filter(
-                Position.user_id == user.id,
-                Position.asset_id == asset.id,
-                Position.is_closed == False
-            ).first()
-            
-            if not position:
-                # Позиции нет - добавляем в пакет для обработки
-                # Конвертируем sale_data в JSON-совместимый формат
-                json_safe_sale_data = convert_sale_data_to_json_serializable(sale_data)
-
-                # Убедимся, что находимся в состоянии пакетной обработки до чтения/записи данных
-                current_state_value = await state.get_state()
-                if not current_state_value:
-                    await state.set_state(SaleHandlerStates.batch_processing)
-
-                # Псевдо-лок, чтобы избежать гонок при быстрых пересылках
-                import asyncio
-                for _ in range(10):
-                    data_try = await state.get_data()
-                    if data_try.get('batch_append_in_progress'):
-                        await asyncio.sleep(0.2)
-                        continue
-                    await state.update_data(batch_append_in_progress=True)
-                    break
-
-                try:
-                    # Получаем текущие данные состояния уже в нужном состоянии
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    current_data = await state.get_data()
-                    logger.info(f"BATCH DEBUG: before append, items={len(current_data.get('batch_sales', []))}, state={await state.get_state()}")
-
-                    # Используем модульный кэш как источник истины
-                    tg_key = str(message.from_user.id)
-                    user_cache_list = USER_BATCHES.get(tg_key, [])
-                    batch_sales = list(user_cache_list)
-
-                    # Дедупликация по ссылке из телеграма (если доступна)
-                    new_link = json_safe_sale_data.get('telegram_link')
-                    if new_link:
-                        for s in batch_sales:
-                            if s.get('sale_data', {}).get('telegram_link') == new_link:
-                                logger.info("BATCH DEBUG: duplicate telegram_link detected, skipping append")
-                                await message.answer("ℹ️ Эта продажа уже есть в пакете. Пропускаю дубликат.")
-                                return
-
-                    # Создаем новую продажу для обработки
-                    new_sale = {
-                        'asset_id': asset.id,
-                        'asset_name': asset.gift_name,
-                        'asset_model': asset.gift_model,
-                        'asset_background': asset.gift_background,
-                        'sale_data': json_safe_sale_data,
-                        'buy_price': None,
-                        'quantity': None,
-                        'commission': None,
-                        'purchase_date': None,
-                        'note': None,
-                        'status': 'pending'  # Статус: pending, processing, completed
-                    }
-
-                    # Добавляем в пакет
-                    batch_sales.append(new_sale)
-                    USER_BATCHES[tg_key] = batch_sales
-
-                    await state.update_data(
-                        user_id=user.id,
-                        batch_sales=batch_sales,
-                        current_sale_index=len(batch_sales) - 1,
-                        action='batch_processing'
-                    )
-                    after_data = await state.get_data()
-                    logger.info(f"BATCH DEBUG: after append, items(state)={len(after_data.get('batch_sales', []))}, items(cache)={len(USER_BATCHES.get(tg_key, []))}")
-
-                    # Показываем информацию о добавленной продаже
-                    await message.answer(
-                        f"🎁 <b>Продажа #{len(batch_sales)} добавлена в пакет!</b>\n\n"
-                        f"📊 <b>Актив:</b> {asset.gift_name}\n"
-                        f"🏷️ <b>Модель:</b> {asset.gift_model}\n"
-                        f"🖼️ <b>Backdrop:</b> {asset.gift_background}\n"
-                        f"💰 <b>Цена продажи:</b> {sale_data['price']} {sale_data['currency']}\n"
-                        f"🏪 <b>Маркет:</b> {sale_data['market'].upper()}\n\n"
-                        f"📦 <b>В пакете:</b> {len(batch_sales)} продаж\n\n"
-                        f"💡 <b>Следующие шаги:</b>\n"
-                        f"• Переслать еще сообщения о продажах (если есть)\n"
-                        f"• Или нажать 'Начать обработку' для ввода данных",
-                        parse_mode="HTML",
-                        reply_markup=get_batch_processing_keyboard()
-                    )
-
-                    # Отложенно показываем приглашение начать обработку, чтобы не вклиниваться между продажами
-                    if not USER_START_PROMPT_SENT.get(tg_key, False):
-                        # Сбросить предыдущий таймер, если есть
-                        prev_task = USER_PROMPT_TASKS.get(tg_key)
-                        if prev_task and not prev_task.done():
-                            prev_task.cancel()
-
-                        async def delayed_prompt():
-                            try:
-                                await asyncio.sleep(1.5)
-                                # повторно проверим флаг и наличие элементов
-                                if USER_START_PROMPT_SENT.get(tg_key, False):
-                                    return
-                                if len(USER_BATCHES.get(tg_key, [])) == 0:
-                                    return
-                                await message.answer(
-                                    "🚀 <b>Готовы начать ввод данных?</b>\n\n"
-                                    "Нажмите 'Начать обработку' для пошагового ввода информации по каждой позиции.",
-                                    parse_mode="HTML",
-                                    reply_markup=get_start_processing_keyboard()
-                                )
-                                USER_START_PROMPT_SENT[tg_key] = True
-                                await state.update_data(start_prompt_sent=True)
-                            except asyncio.CancelledError:
-                                return
-
-                        USER_PROMPT_TASKS[tg_key] = asyncio.create_task(delayed_prompt())
-
+        # Получаем пользователя с ограничением конкурентности
+        async with DB_SEMAPHORE:
+            db: Session = next(get_db())
+            try:
+                user = db.query(User).filter(User.tg_id == str(message.from_user.id)).first()
+                if not user:
+                    await message.answer("❌ Пользователь не найден. Используйте /start")
                     return
-                finally:
-                    await state.update_data(batch_append_in_progress=False)
-            else:
-                # Позиция существовала — закрываем её
-                await close_position_and_calculate_pnl(
-                    message, db, user, position, asset, sale_data
-                )
-        finally:
-            db.close()
+                
+                # Ищем актив по названию подарка, модели и backdrop
+                asset = db.query(Asset).filter(
+                    Asset.is_active == True,
+                    Asset.gift_name.ilike(f"%{sale_data['gift_name']}%"),
+                    Asset.gift_model.ilike(f"%{sale_data['gift_model']}%"),
+                    Asset.gift_background.ilike(f"%{sale_data['gift_backdrop']}%")
+                ).first()
+                
+                if not asset:
+                    await message.answer(
+                        f"❌ Актив '{sale_data['gift_name']}' (модель: {sale_data['gift_model']}, backdrop: {sale_data['gift_backdrop']}) не найден в базе данных.\n"
+                        f"Сначала добавьте его в портфель через команду /add"
+                    )
+                    return
+                
+                # Ищем открытую позицию пользователя по этому активу
+                position = db.query(Position).filter(
+                    Position.user_id == user.id,
+                    Position.asset_id == asset.id,
+                    Position.is_closed == False
+                ).first()
+                
+                if not position:
+                    # Позиции нет - добавляем в пакет для обработки
+                    # Конвертируем sale_data в JSON-совместимый формат
+                    json_safe_sale_data = convert_sale_data_to_json_serializable(sale_data)
+
+                    # Убедимся, что находимся в состоянии пакетной обработки до чтения/записи данных
+                    current_state_value = await state.get_state()
+                    if not current_state_value:
+                        await state.set_state(SaleHandlerStates.batch_processing)
+
+                    # Псевдо-лок, чтобы избежать гонок при быстрых пересылках
+                    import asyncio
+                    for _ in range(10):
+                        data_try = await state.get_data()
+                        if data_try.get('batch_append_in_progress'):
+                            await asyncio.sleep(0.2)
+                            continue
+                        await state.update_data(batch_append_in_progress=True)
+                        break
+
+                    try:
+                        # Получаем текущие данные состояния уже в нужном состоянии
+                        import logging
+                        logger = logging.getLogger(__name__)
+                        current_data = await state.get_data()
+                        logger.info(f"BATCH DEBUG: before append, items={len(current_data.get('batch_sales', []))}, state={await state.get_state()}")
+
+                        # Используем модульный кэш как источник истины
+                        tg_key = str(message.from_user.id)
+                        user_cache_list = USER_BATCHES.get(tg_key, [])
+                        batch_sales = list(user_cache_list)
+
+                        # Дедупликация по ссылке из телеграма (если доступна)
+                        new_link = json_safe_sale_data.get('telegram_link')
+                        if new_link:
+                            for s in batch_sales:
+                                if s.get('sale_data', {}).get('telegram_link') == new_link:
+                                    logger.info("BATCH DEBUG: duplicate telegram_link detected, skipping append")
+                                    await message.answer("ℹ️ Эта продажа уже есть в пакете. Пропускаю дубликат.")
+                                    return
+
+                        # Создаем новую продажу для обработки
+                        new_sale = {
+                            'asset_id': asset.id,
+                            'asset_name': asset.gift_name,
+                            'asset_model': asset.gift_model,
+                            'asset_background': asset.gift_background,
+                            'sale_data': json_safe_sale_data,
+                            'buy_price': None,
+                            'quantity': None,
+                            'commission': None,
+                            'purchase_date': None,
+                            'note': None,
+                            'status': 'pending'  # Статус: pending, processing, completed
+                        }
+
+                        # Добавляем в пакет
+                        batch_sales.append(new_sale)
+                        USER_BATCHES[tg_key] = batch_sales
+
+                        await state.update_data(
+                            user_id=user.id,
+                            batch_sales=batch_sales,
+                            current_sale_index=len(batch_sales) - 1,
+                            action='batch_processing'
+                        )
+                        after_data = await state.get_data()
+                        logger.info(f"BATCH DEBUG: after append, items(state)={len(after_data.get('batch_sales', []))}, items(cache)={len(USER_BATCHES.get(tg_key, []))}")
+
+                        # Показываем информацию о добавленной продаже
+                        await message.answer(
+                            f"🎁 <b>Продажа #{len(batch_sales)} добавлена в пакет!</b>\n\n"
+                            f"📊 <b>Актив:</b> {asset.gift_name}\n"
+                            f"🏷️ <b>Модель:</b> {asset.gift_model}\n"
+                            f"🖼️ <b>Backdrop:</b> {asset.gift_background}\n"
+                            f"💰 <b>Цена продажи:</b> {sale_data['price']} {sale_data['currency']}\n"
+                            f"🏪 <b>Маркет:</b> {sale_data['market'].upper()}\n\n"
+                            f"📦 <b>В пакете:</b> {len(batch_sales)} продаж\n\n"
+                            f"💡 <b>Следующие шаги:</b>\n"
+                            f"• Переслать еще сообщения о продажах (если есть)\n"
+                            f"• Или нажать 'Начать обработку' для ввода данных",
+                            parse_mode="HTML",
+                            reply_markup=get_batch_processing_keyboard()
+                        )
+
+                        # Отложенно показываем приглашение начать обработку, чтобы не вклиниваться между продажами
+                        if not USER_START_PROMPT_SENT.get(tg_key, False):
+                            # Сбросить предыдущий таймер, если есть
+                            prev_task = USER_PROMPT_TASKS.get(tg_key)
+                            if prev_task and not prev_task.done():
+                                prev_task.cancel()
+
+                            async def delayed_prompt():
+                                try:
+                                    await asyncio.sleep(1.5)
+                                    # повторно проверим флаг и наличие элементов
+                                    if USER_START_PROMPT_SENT.get(tg_key, False):
+                                        return
+                                    if len(USER_BATCHES.get(tg_key, [])) == 0:
+                                        return
+                                    await message.answer(
+                                        "🚀 <b>Готовы начать ввод данных?</b>\n\n"
+                                        "Нажмите 'Начать обработку' для пошагового ввода информации по каждой позиции.",
+                                        parse_mode="HTML",
+                                        reply_markup=get_start_processing_keyboard()
+                                    )
+                                    USER_START_PROMPT_SENT[tg_key] = True
+                                    await state.update_data(start_prompt_sent=True)
+                                except asyncio.CancelledError:
+                                    return
+
+                            USER_PROMPT_TASKS[tg_key] = asyncio.create_task(delayed_prompt())
+
+                        return
+                    finally:
+                        await state.update_data(batch_append_in_progress=False)
+                else:
+                    # Позиция существовала — закрываем её
+                    await close_position_and_calculate_pnl(
+                        message, db, user, position, asset, sale_data
+                    )
+            finally:
+                db.close()
             
     except Exception as e:
         import logging
@@ -574,27 +578,28 @@ async def process_buy_price_input(message: Message, state: FSMContext):
         asset_id = data['asset_id']
         sale_data = data['sale_data']
 
-        db: Session = next(get_db())
-        try:
-            user = db.query(User).filter(User.id == user_id).first()
-            asset = db.query(Asset).filter(Asset.id == asset_id).first()
-            if not user or not asset:
-                await message.answer("❌ Ошибка: пользователь или актив не найден")
+        async with DB_SEMAPHORE:
+            db: Session = next(get_db())
+            try:
+                user = db.query(User).filter(User.id == user_id).first()
+                asset = db.query(Asset).filter(Asset.id == asset_id).first()
+                if not user or not asset:
+                    await message.answer("❌ Ошибка: пользователь или актив не найден")
+                    await state.clear()
+                    return
+                position = Position(
+                    user_id=user_id,
+                    asset_id=asset_id,
+                    qty=Decimal('1'),
+                    buy_price=buy_price,
+                    buy_currency=Currency.TON
+                )
+                db.add(position)
+                db.flush()
+                await close_position_and_calculate_pnl(message, db, user, position, asset, sale_data)
                 await state.clear()
-                return
-            position = Position(
-                user_id=user_id,
-                asset_id=asset_id,
-                qty=Decimal('1'),
-                buy_price=buy_price,
-                buy_currency=Currency.TON
-            )
-            db.add(position)
-            db.flush()
-            await close_position_and_calculate_pnl(message, db, user, position, asset, sale_data)
-            await state.clear()
-        finally:
-            db.close()
+            finally:
+                db.close()
     except Exception as e:
         logger = logging.getLogger(__name__)
         logger.error(f"Ошибка в обработчике цены покупки: {e}", exc_info=True)
@@ -747,6 +752,10 @@ async def on_start_data_input(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "confirm_all_sales")
 async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
+    from decimal import Decimal
+    import logging
+    logger = logging.getLogger(__name__)
+
     data = await state.get_data()
     tg_key = str(callback.from_user.id)
     batch_sales = USER_BATCHES.get(tg_key) or data.get('batch_sales', [])
@@ -755,50 +764,101 @@ async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
         await callback.answer()
         return
 
-    db: Session = next(get_db())
-    try:
-        user = db.query(User).filter(User.tg_id == str(callback.from_user.id)).first()
-        if not user:
-            await callback.message.answer("❌ Пользователь не найден. Используйте /start")
-            await callback.answer()
-            return
+    async with DB_SEMAPHORE:
+        db: Session = next(get_db())
+        try:
+            # Один заход: пользователь, активы, открытые позиции — и один коммит в конце
+            with db.begin():
+                user = db.query(User).filter(User.tg_id == str(callback.from_user.id)).with_for_update().first()
+                if not user:
+                    await callback.message.answer("❌ Пользователь не найден. Используйте /start")
+                    await callback.answer()
+                    return
 
-        successes = 0
-        failures = 0
-        for sale in batch_sales:
-            try:
-                asset = db.query(Asset).filter(Asset.id == sale['asset_id']).first()
-                if not asset:
-                    failures += 1
-                    continue
-                buy_price = Decimal(str(sale.get('buy_price', '0')))
-                if buy_price <= 0:
-                    failures += 1
-                    continue
-                position = Position(
-                    user_id=user.id,
-                    asset_id=asset.id,
-                    qty=Decimal('1'),
-                    buy_price=buy_price,
-                    buy_currency=Currency.TON
-                )
-                db.add(position)
-                db.flush()
-                await close_position_and_calculate_pnl(
-                    callback.message, db, user, position, asset, sale['sale_data']
-                )
-                successes += 1
-            except Exception:
-                db.rollback()
-                failures += 1
-                continue
-        # Очистка кэша и FSM
-        USER_BATCHES.pop(tg_key, None)
-        USER_START_PROMPT_SENT.pop(tg_key, None)
-        await state.update_data(batch_sales=[], current_sale_index=None, action=None, start_prompt_sent=False)
-        await state.clear()
-        await callback.message.answer(
-            f"✅ Готово. Успешно обработано: {successes}. Ошибок: {failures}.")
-    finally:
-        db.close()
+                asset_ids = [s['asset_id'] for s in batch_sales if s.get('asset_id')]
+                assets = db.query(Asset).filter(Asset.id.in_(asset_ids)).all()
+                assets_map = {a.id: a for a in assets}
+
+                open_positions = db.query(Position).filter(
+                    Position.user_id == user.id,
+                    Position.asset_id.in_(asset_ids),
+                    Position.is_closed == False
+                ).all()
+                open_pos_map = {p.asset_id: p for p in open_positions}
+
+                successes = 0
+                failures = 0
+                total_pnl_increment = Decimal('0')
+                summary_lines = ["📦 <b>Результаты пакетной обработки</b>\n"]
+
+                for idx, sale in enumerate(batch_sales, start=1):
+                    try:
+                        asset_id = sale.get('asset_id')
+                        asset = assets_map.get(asset_id)
+                        if not asset:
+                            failures += 1
+                            summary_lines.append(f"#{idx} — актив не найден")
+                            continue
+
+                        position = open_pos_map.get(asset_id)
+                        buy_price = Decimal(str(sale.get('buy_price', '0')))
+                        if position is None:
+                            if buy_price <= 0:
+                                failures += 1
+                                summary_lines.append(f"#{idx} — не указана корректная цена покупки")
+                                continue
+                            position = Position(
+                                user_id=user.id,
+                                asset_id=asset_id,
+                                qty=Decimal('1'),
+                                buy_price=buy_price,
+                                buy_currency=Currency.TON,
+                                is_closed=False
+                            )
+                            db.add(position)
+
+                        sale_data = sale.get('sale_data', {})
+                        sell_price = sale_data.get('price')
+                        sell_currency = sale_data.get('currency', Currency.TON.value)
+                        if sell_price is None:
+                            failures += 1
+                            summary_lines.append(f"#{idx} — нет цены продажи")
+                            continue
+
+                        position.is_closed = True
+                        position.closed_at = db.query(func.now()).scalar()
+                        position.sell_price = Decimal(str(sell_price))
+                        position.sell_currency = Currency(sell_currency)
+
+                        pnl = position.sell_price - position.buy_price
+                        position.realized_pnl = pnl
+                        position.realized_pnl_currency = Currency.TON
+
+                        total_pnl_increment += pnl
+                        successes += 1
+
+                        pnl_text = "📈 Прибыль" if pnl > 0 else "📉 Убыток" if pnl < 0 else "📊 Без изменений"
+                        summary_lines.append(
+                            f"#{idx} — {asset.gift_name} / {asset.gift_model} / {asset.gift_background}: PnL {pnl:.4f} TON ({pnl_text})"
+                        )
+                    except Exception:
+                        logger.exception("Batch sale item failed")
+                        failures += 1
+                        continue
+
+                if user.total_realized_pnl is None:
+                    user.total_realized_pnl = Decimal('0')
+                user.total_realized_pnl += total_pnl_increment
+                user.total_realized_pnl_currency = Currency.TON
+
+            # Очистка после успешного коммита
+            USER_BATCHES.pop(tg_key, None)
+            USER_START_PROMPT_SENT.pop(tg_key, None)
+            await state.update_data(batch_sales=[], current_sale_index=None, action=None, start_prompt_sent=False)
+            await state.clear()
+
+            summary_lines.append(f"\n✅ Успешно: {successes} | ❌ Ошибок: {failures}")
+            await callback.message.answer("\n".join(summary_lines), parse_mode="HTML")
+        finally:
+            db.close()
     await callback.answer()
