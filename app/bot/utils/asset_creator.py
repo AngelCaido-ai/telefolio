@@ -7,22 +7,24 @@ from app.database.models import Asset, AssetType, AssetDomain
 
 def find_asset_from_link_data(db: Session, link_data: dict) -> Asset:
     """
-    Ищет существующий актив из данных ссылки на подарок
+    Ищет существующий актив из данных ссылки на подарок или создает новый
     
     Args:
         db: Сессия базы данных
         link_data: Данные из парсинга ссылки
         
     Returns:
-        Объект Asset или None если не найден
+        Объект Asset
     """
     collection_name = link_data.get('collection_name')  # Используем collection_name без ID
     model = link_data.get('model')
     backdrop = link_data.get('backdrop')
+    nft_id = link_data.get('nft_id')  # Номер подарка
     
-    # Ищем существующий актив по collection_name (без ID)
+    # Ищем существующий актив по collection_name и номеру
     existing_asset = db.query(Asset).filter(
         Asset.gift_name == collection_name,
+        Asset.gift_number == nft_id,
         Asset.is_active == True
     ).first()
     
@@ -41,7 +43,22 @@ def find_asset_from_link_data(db: Session, link_data: dict) -> Asset:
         
         return existing_asset
     
-    return None
+    # Если актив не найден, создаем новый
+    new_asset = Asset(
+        type=AssetType.GIFT,
+        domain=AssetDomain.OFFCHAIN_STARS,
+        gift_name=collection_name,
+        gift_model=model,
+        gift_background=backdrop,
+        gift_number=nft_id,
+        is_active=True
+    )
+    
+    db.add(new_asset)
+    db.commit()
+    db.refresh(new_asset)
+    
+    return new_asset
 
 
 def format_asset_info(asset: Asset) -> str:

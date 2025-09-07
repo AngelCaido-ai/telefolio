@@ -20,37 +20,56 @@ export function useTelegramAuth() {
   const [initData, setInitData] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isTelegramWebApp, setIsTelegramWebApp] = useState(false)
 
   useEffect(() => {
-    // ВРЕМЕННО ОТКЛЮЧЕНО ДЛЯ ТЕСТИРОВАНИЯ
-    // Возвращаем тестовые данные
-    setInitData('test_init_data')
-    setIsLoading(false)
+    // Проверяем, запущено ли приложение в Telegram WebApp
+    if (typeof window !== 'undefined' && (window as any).Telegram?.WebApp) {
+      const tg = (window as any).Telegram.WebApp
+      setIsTelegramWebApp(true)
+      
+      // Инициализируем WebApp
+      tg.ready()
+      tg.expand()
+      
+      // Получаем данные инициализации
+      const data = tg.initData
+      if (data) {
+        setInitData(data)
+      } else {
+        // Если нет данных, не показываем ошибку - это нормально для тестирования
+        console.log('Telegram WebApp данные не найдены - используем тестовый режим')
+      }
+    } else {
+      console.log('Приложение не запущено в Telegram WebApp - используем тестовый режим')
+    }
     
-    // Оригинальный код (закомментирован):
-    // try {
-    //   // Проверяем, что мы в Telegram WebApp
-    //   if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
-    //     const webApp = window.Telegram.WebApp
-    //     webApp.ready()
-    //     
-    //     // Получаем initData для авторизации
-    //     const data = webApp.initData
-    //     if (data) {
-    //       setInitData(data)
-    //     } else {
-    //       setError('Не удалось получить данные авторизации Telegram')
-    //     }
-    //   } else {
-    //     setError('Приложение должно запускаться в Telegram')
-    //   }
-    // } catch (err) {
-    //   setError('Ошибка инициализации Telegram WebApp')
-    //   console.error('Telegram WebApp error:', err)
-    // } finally {
-    //   setIsLoading(false)
-    // }
+    setIsLoading(false)
   }, [])
 
-  return { initData, isLoading, error }
+  const enableTelegramAuth = () => {
+    if (typeof window !== 'undefined' && (window as any).Telegram?.WebApp) {
+      const tg = (window as any).Telegram.WebApp
+      const data = tg.initData
+      if (data) {
+        setInitData(data)
+        setError(null)
+        return true
+      } else {
+        setError('Не удалось получить данные авторизации Telegram')
+        return false
+      }
+    } else {
+      setError('Приложение не запущено в Telegram WebApp')
+      return false
+    }
+  }
+
+  return {
+    initData,
+    isLoading,
+    error,
+    isTelegramWebApp,
+    enableTelegramAuth
+  }
 }

@@ -1,15 +1,20 @@
 'use client'
 
-import { StellarRocketGift } from './GiftAnimation'
+import { GiftAnimation } from './GiftAnimation'
 
 interface CloverPinAnimationProps {
   className?: string
+  slug?: string
 }
 
-export function CloverPinAnimation({ className = '' }: CloverPinAnimationProps) {
+export function CloverPinAnimation({ className = '', slug = '' }: CloverPinAnimationProps) {
   return (
-    <div className={className}>
-      <StellarRocketGift className="w-full h-auto" />
+    <div className={`${className} flex items-center justify-center`}>
+      <GiftAnimation 
+        slug={slug}
+        size={120}
+        className="rounded-lg shadow-lg"
+      />
     </div>
   )
 }

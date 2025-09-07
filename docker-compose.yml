@@ -103,6 +103,7 @@ services:
       - "3000:3000"
     environment:
       - NEXT_PUBLIC_API_URL=http://web:8000
+      - NODE_ENV=development
     depends_on:
       web:
         condition: service_started

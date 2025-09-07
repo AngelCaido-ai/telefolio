@@ -10,11 +10,11 @@ import { CreateAlertModal } from '@/components/alerts/CreateAlertModal'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/Button'
 import { useTelegramAuth } from '@/hooks/useTelegramAuth'
-import { Bell, Gift } from 'lucide-react'
+import { Bell, Plus, Settings, Download, Gift } from 'lucide-react'
 import Link from 'next/link'
 
 export default function Home() {
-  const { initData, isLoading, error } = useTelegramAuth()
+  const { initData, isLoading, error, isTelegramWebApp, enableTelegramAuth } = useTelegramAuth()
   const [isCreateAlertOpen, setIsCreateAlertOpen] = useState(false)
 
   if (isLoading) {
@@ -51,10 +51,65 @@ export default function Home() {
             <h1 className="text-3xl md:text-4xl font-bold gradient-text mb-3">
               🚀 Telefolio Portfolio
             </h1>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-4">
               Трекайте свои инвестиции в подарках
             </p>
+            
+            {/* Кнопка активации Telegram авторизации */}
+            {isTelegramWebApp && !initData && (
+              <div className="mb-4">
+                <Button
+                  onClick={enableTelegramAuth}
+                  className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-6 py-2 rounded-lg shadow-lg hover-lift smooth-transition"
+                >
+                  🔐 Активировать Telegram авторизацию
+                </Button>
+                <p className="text-sm text-gray-500 mt-2">
+                  Нажмите для подключения к вашему Telegram аккаунту если ты Артур захостил гитхаб пагес и твоя ссылка такова: https://angelcaido-ai.github.io/telefolio то можешь нажать эту кнопку и проверить что все работать должно или нет
+                </p>
+              </div>
+            )}
+            
+            {initData && (
+              <div className="mb-4">
+                <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-lg">
+                  <span className="text-green-600">✅</span>
+                  <span className="text-sm font-medium">Telegram авторизация активна</span>
+                </div>
+              </div>
+            )}
           </div>
+        </div>
+
+        {/* Навигационные кнопки */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Link href="/portfolio">
+            <Button className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-0 shadow-lg hover-lift smooth-transition">
+              <div className="text-2xl">📊</div>
+              <span className="text-sm font-medium">Портфель</span>
+            </Button>
+          </Link>
+          
+          <Link href="/add-position">
+            <Button className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white border-0 shadow-lg hover-lift smooth-transition">
+              <Plus className="h-6 w-6" />
+              <span className="text-sm font-medium">Добавить</span>
+            </Button>
+          </Link>
+          
+          <Link href="/alerts">
+            <Button className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white border-0 shadow-lg hover-lift smooth-transition">
+              <Bell className="h-6 w-6" />
+              <span className="text-sm font-medium">Алерты</span>
+            </Button>
+          </Link>
+          
+          <Link href="/settings">
+            <Button className="w-full h-20 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white border-0 shadow-lg hover-lift smooth-transition">
+              <Settings className="h-6 w-6" />
+              <span className="text-sm font-medium">Настройки</span>
+            </Button>
+          </Link>
         </div>
 
         <div className="space-y-8">
@@ -72,37 +127,9 @@ export default function Home() {
           <div className="animate-fade-in-up" style={{animationDelay: '0.6s'}}>
             <PortfolioTable />
           </div>
-          
-          {/* Секция подарков с анимацией */}
-          <div className="animate-fade-in-up" style={{animationDelay: '0.8s'}}>
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-              <h2 className="text-2xl md:text-3xl font-bold gradient-text">🎁 Анимации подарков</h2>
-              <Link href="/gifts">
-                <Button 
-                  className="w-full sm:w-auto hover-lift smooth-transition bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-0 shadow-lg"
-                >
-                  <Gift className="h-4 w-4 mr-2 animate-bounce-gentle" />
-                  Посмотреть подарки
-                </Button>
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-white/20 shadow-lg">
-                <h3 className="text-lg font-semibold mb-4 text-gray-800">Stellar Rocket #111</h3>
-                <div className="flex justify-center">
-                  <div className="w-32 h-32">
-                    <CloverPinAnimation className="w-full h-full" />
-                  </div>
-                </div>
-                <p className="text-sm text-gray-600 mt-4 text-center">
-                  Эксклюзивная ракета с Telegram
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Секция уведомлений с анимацией */}
-          <div className="animate-fade-in-up" style={{animationDelay: '1.0s'}}>
+          <div className="animate-fade-in-up" style={{animationDelay: '0.8s'}}>
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
               <h2 className="text-2xl md:text-3xl font-bold gradient-text">🔔 Уведомления</h2>
               <Button 

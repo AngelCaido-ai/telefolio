@@ -1,4 +1,4 @@
-"""
+ из """
 Главный файл FastAPI приложения
 """
 from fastapi import FastAPI, Request

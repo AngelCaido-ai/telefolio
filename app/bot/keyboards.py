@@ -13,10 +13,10 @@ from app.database.models import Currency, AlertRuleType
 
 def get_web_app_url() -> str:
     """Получить URL веб-приложения"""
-    # Cloudflare Tunnel для локальной разработки
-    return "https://ways-guy-buffalo-km.trycloudflare.com"
-    # Для продакшна замените на ваш домен:
-    # return "https://your-domain.com"
+    # GitHub Pages для продакшна
+    return "https://angelcaido-ai.github.io/telefolio"
+    # Для локальной разработки:
+    # return "https://ways-guy-buffalo-km.trycloudflare.com"
 
 
 def get_web_app_button() -> KeyboardButton:

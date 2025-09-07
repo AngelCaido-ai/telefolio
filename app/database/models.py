@@ -79,6 +79,7 @@ class Asset(Base):
     gift_model = Column(String, nullable=True)  # Модель подарка
     gift_background = Column(String, nullable=True)  # Фон подарка
     gift_symbol = Column(String, nullable=True)  # Символ подарка
+    gift_number = Column(String, nullable=True)  # Номер подарка (например, 15729, 2617)
     
     # Метаданные
     rarity = Column(String)  # Редкость
@@ -105,7 +106,13 @@ class Asset(Base):
 
     @property
     def slug(self) -> str:
-        """Генерируем slug из полей подарка для провайдера цен"""
+        """Генерируем slug из полей подарка для Fragment API"""
+        if self.gift_name and self.gift_number:
+            # Формируем slug в формате giftname-number (например, lowrider-15729, scaredcat-2617)
+            gift_name_clean = self.gift_name.lower().replace(" ", "")
+            return f"{gift_name_clean}-{self.gift_number}"
+        
+        # Fallback на старый формат для провайдера цен
         parts = [self.gift_name, self.gift_model, self.gift_background]
         return "_".join(filter(None, parts)).lower().replace(" ", "_") or "unknown_asset"
     

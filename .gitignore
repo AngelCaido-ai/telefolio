@@ -210,4 +210,4 @@ test_*.py
 *.old
 
 # Session files
-*.session
+*.sessionвен

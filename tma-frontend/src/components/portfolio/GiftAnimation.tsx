@@ -1,250 +1,162 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import lottie, { AnimationItem } from 'lottie-web'
+import { useEffect, useRef, useState } from 'react'
+import { apiClient } from '@/lib/api'
 
 interface GiftAnimationProps {
   slug: string
-  width?: number
-  height?: number
+  className?: string
+  size?: number
   loop?: boolean
   autoplay?: boolean
-  showBackground?: boolean
-  showSymbol?: boolean
-  className?: string
 }
 
-// Моковые данные анимаций (в реальном приложении это должно приходить с API)
-const mockAnimations: Record<string, any> = {
-  'stellarrocket-111': {
-    v: '5.7.4',
-    fr: 30,
-    ip: 0,
-    op: 90,
-    w: 200,
-    h: 200,
-    nm: 'Stellar Rocket',
-    ddd: 0,
-    assets: [],
-    layers: [
-      {
-        ddd: 0,
-        ind: 1,
-        ty: 4,
-        nm: 'Rocket',
-        sr: 1,
-        ks: {
-          o: { a: 0, k: 100 },
-          r: { a: 0, k: 0 },
-          p: { a: 0, k: [100, 100, 0] },
-          a: { a: 0, k: [0, 0, 0] },
-          s: { a: 0, k: [100, 100, 100] }
-        },
-        ao: 0,
-        shapes: [
-          {
-            ty: 'gr',
-            it: [
-              {
-                d: 1,
-                ty: 'el',
-                s: { a: 0, k: [40, 40] },
-                p: { a: 0, k: [0, 0] }
-              },
-              {
-                ty: 'fl',
-                c: { a: 0, k: [0.2, 0.6, 1, 1] }
-              }
-            ]
-          }
-        ],
-        ip: 0,
-        op: 90,
-        st: 0,
-        bm: 0
-      }
-    ],
-    markers: []
-  },
-  'cloverpin-111': {
-    v: '5.7.4',
-    fr: 30,
-    ip: 0,
-    op: 60,
-    w: 200,
-    h: 200,
-    nm: 'Clover Pin',
-    ddd: 0,
-    assets: [],
-    layers: [
-      {
-        ddd: 0,
-        ind: 1,
-        ty: 4,
-        nm: 'Clover',
-        sr: 1,
-        ks: {
-          o: { a: 0, k: 100 },
-          r: { a: 0, k: 0 },
-          p: { a: 0, k: [100, 100, 0] },
-          a: { a: 0, k: [0, 0, 0] },
-          s: { a: 0, k: [100, 100, 100] }
-        },
-        ao: 0,
-        shapes: [
-          {
-            ty: 'gr',
-            it: [
-              {
-                d: 1,
-                ty: 'el',
-                s: { a: 0, k: [30, 30] },
-                p: { a: 0, k: [0, 0] }
-              },
-              {
-                ty: 'fl',
-                c: { a: 0, k: [0.2, 0.8, 0.2, 1] }
-              }
-            ]
-          }
-        ],
-        ip: 0,
-        op: 60,
-        st: 0,
-        bm: 0
-      }
-    ],
-    markers: []
-  },
-  'star-1': {
-    v: '5.7.4',
-    fr: 30,
-    ip: 0,
-    op: 45,
-    w: 200,
-    h: 200,
-    nm: 'Star',
-    ddd: 0,
-    assets: [],
-    layers: [
-      {
-        ddd: 0,
-        ind: 1,
-        ty: 4,
-        nm: 'Star',
-        sr: 1,
-        ks: {
-          o: { a: 0, k: 100 },
-          r: { a: 0, k: 0 },
-          p: { a: 0, k: [100, 100, 0] },
-          a: { a: 0, k: [0, 0, 0] },
-          s: { a: 0, k: [100, 100, 100] }
-        },
-        ao: 0,
-        shapes: [
-          {
-            ty: 'gr',
-            it: [
-              {
-                d: 1,
-                ty: 'sr',
-                s: { a: 0, k: [25, 25] },
-                p: { a: 0, k: [0, 0] },
-                r: { a: 0, k: 0 },
-                sy: 1,
-                pt: { a: 0, k: 5 }
-              },
-              {
-                ty: 'fl',
-                c: { a: 0, k: [1, 0.8, 0, 1] }
-              }
-            ]
-          }
-        ],
-        ip: 0,
-        op: 45,
-        st: 0,
-        bm: 0
-      }
-    ],
-    markers: []
-  }
+interface GiftMetadata {
+  background?: string
+  symbol?: string
+  icon?: string
+  lottie_url?: string
+  animation_url?: string
+  lottie_data?: any
 }
 
-export function GiftAnimation({
-  slug,
-  width = 200,
-  height = 200,
-  loop = true,
-  autoplay = true,
-  showBackground = false,
-  showSymbol = true,
-  className = ''
+export function GiftAnimation({ 
+  slug, 
+  className = '', 
+  size = 280, 
+  loop = true, 
+  autoplay = true 
 }: GiftAnimationProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const animationRef = useRef<AnimationItem | null>(null)
+  const [metadata, setMetadata] = useState<GiftMetadata | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!containerRef.current) return
-
-    // Очищаем предыдущую анимацию
-    if (animationRef.current) {
-      animationRef.current.destroy()
-    }
-
-    // Получаем данные анимации
-    const animationData = mockAnimations[slug] || mockAnimations['stellarrocket-111']
-
-    // Создаем новую анимацию
-    animationRef.current = lottie.loadAnimation({
-      container: containerRef.current,
-      renderer: 'svg',
-      loop,
-      autoplay,
-      animationData
-    })
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.destroy()
+    const loadMetadata = async () => {
+      try {
+        setLoading(true)
+        
+        // Если slug пустой, сразу показываем fallback
+        if (!slug || slug.trim() === '') {
+          setError('No gift animation available')
+          setLoading(false)
+          return
+        }
+        
+        const response = await apiClient.getGiftMetadata(slug.toLowerCase())
+        if (response.success) {
+          setMetadata(response.data)
+        } else {
+          throw new Error('Failed to load gift metadata')
+        }
+      } catch (err) {
+        console.error('Error loading gift metadata:', err)
+        setError('Failed to load gift animation')
+      } finally {
+        setLoading(false)
       }
     }
-  }, [slug, loop, autoplay])
+
+    loadMetadata()
+  }, [slug])
+
+  useEffect(() => {
+    if (!metadata || !containerRef.current) return
+
+    // Динамически загружаем lottie-web
+    const loadLottie = async () => {
+      try {
+        const lottie = (await import('lottie-web')).default
+        
+        // Если есть данные анимации напрямую, используем их
+        if (metadata.lottie_data) {
+          const animation = lottie.loadAnimation({
+            container: containerRef.current!,
+            renderer: 'svg',
+            loop,
+            autoplay,
+            animationData: metadata.lottie_data,
+          })
+          return () => animation.destroy()
+        }
+        
+        // Иначе пробуем загрузить по URL
+        const animationUrl = metadata.lottie_url || metadata.animation_url
+        if (animationUrl) {
+          const animation = lottie.loadAnimation({
+            container: containerRef.current!,
+            renderer: 'svg',
+            loop,
+            autoplay,
+            path: animationUrl,
+          })
+          return () => animation.destroy()
+        }
+        
+        console.warn('No animation data or URL found in metadata')
+      } catch (err) {
+        console.error('Error loading Lottie animation:', err)
+        setError('Failed to load animation')
+      }
+    }
+
+    const cleanup = loadLottie()
+    return () => {
+      cleanup?.then(cleanupFn => cleanupFn?.())
+    }
+  }, [metadata, loop, autoplay])
+
+  if (loading) {
+    return (
+      <div 
+        className={`${className} flex items-center justify-center bg-gray-100 rounded-lg`}
+        style={{ width: size, height: size }}
+      >
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
+  if (error || !metadata) {
+    return (
+      <div 
+        className={`${className} flex items-center justify-center bg-gray-100 rounded-lg`}
+        style={{ width: size, height: size }}
+      >
+        <div className="text-4xl">🎁</div>
+      </div>
+    )
+  }
 
   return (
-    <div className={`relative ${className}`}>
-      {showBackground && (
-        <div 
-          className="absolute inset-0 rounded-lg bg-gradient-to-br from-blue-100 to-purple-100"
-          style={{ width, height }}
+    <div 
+      className={`${className} relative overflow-hidden rounded-lg`}
+      style={{ width: size, height: size }}
+    >
+      {/* Фон */}
+      {metadata.background && (
+        <img
+          src={metadata.background}
+          alt="Gift background"
+          className="absolute inset-0 w-full h-full object-cover"
         />
       )}
+      
+      {/* Символ/иконка */}
+      {(metadata.symbol || metadata.icon) && (
+        <img
+          src={metadata.symbol || metadata.icon}
+          alt="Gift symbol"
+          className="absolute top-2 left-2 w-12 h-12 object-contain"
+        />
+      )}
+      
+      {/* Lottie анимация */}
       <div
         ref={containerRef}
-        style={{ width, height }}
-        className="relative z-10"
+        className="absolute inset-0 w-full h-full"
       />
-      {showSymbol && (
-        <div className="absolute top-1 right-1 text-xs bg-white/80 rounded px-1 py-0.5 font-mono">
-          {slug}
-        </div>
-      )}
     </div>
-  )
-}
-
-// Экспорт для CloverPinAnimation
-export function StellarRocketGift({ className = '' }: { className?: string }) {
-  return (
-    <GiftAnimation
-      slug="stellarrocket-111"
-      width={80}
-      height={80}
-      loop={true}
-      autoplay={true}
-      showBackground={true}
-      showSymbol={false}
-      className={className}
-    />
   )
 }

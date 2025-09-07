@@ -1,0 +1,3 @@
+[33mf234036[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Resolve merge conflict in .gitignore
+[33m14f3f15[m Add TMA frontend and improve .gitignore
+[33md9149fa[m Добавлены новые записи в .gitignore для исключения файлов portals_token.txt и telefolio_auth.session из отслеживания. Это улучшает управление конфиденциальными данными и упрощает работу с репозиторием.
