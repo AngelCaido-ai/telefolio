@@ -210,4 +210,39 @@ test_*.py
 *.old
 
 # Session files
-*.sessionвен
+*.session
+*.session.*
+
+# Token and authentication files
+*token*
+*_token*
+token_*
+*_auth*
+auth_*
+*credential*
+*secret*
+*key*
+*password*
+*passwd*
+
+# Specific sensitive files
+portals_token.txt
+telefolio_auth.session
+gifts_userbot.session
+portals_token_info.json
+portals_token_cache.json
+portals_token.json
+
+# Environment and config files with sensitive data
+.env
+.env.*
+config.py
+*_config.py
+config_*
+
+# API keys and secrets
+*api_key*
+*secret_key*
+*private_key*
+*access_token*
+*refresh_token*
