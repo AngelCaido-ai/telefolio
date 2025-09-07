@@ -16,12 +16,19 @@ class NotificationSender:
     """Класс для отправки уведомлений пользователям"""
     
     def __init__(self):
-        self.bot = Bot(token=settings.bot_token)
+        self.bot = None  # Создаем бота только при необходимости
+    
+    def _get_bot(self):
+        """Получить экземпляр бота (создается при первом обращении)"""
+        if self.bot is None:
+            self.bot = Bot(token=settings.bot_token)
+        return self.bot
     
     async def send_alert(self, user_tg_id: str, message: str) -> bool:
         """Отправить алерт пользователю"""
         try:
-            await self.bot.send_message(
+            bot = self._get_bot()
+            await bot.send_message(
                 chat_id=user_tg_id,
                 text=message,
                 parse_mode="HTML"
@@ -47,10 +54,11 @@ class NotificationSender:
     async def send_portfolio_report(self, user_tg_id: str, report_text: str, file_path: str = None) -> bool:
         """Отправить отчёт по портфелю"""
         try:
+            bot = self._get_bot()
             if file_path:
                 # Отправляем с файлом
                 with open(file_path, 'rb') as file:
-                    await self.bot.send_document(
+                    await bot.send_document(
                         chat_id=user_tg_id,
                         document=file,
                         caption=report_text,
@@ -58,7 +66,7 @@ class NotificationSender:
                     )
             else:
                 # Отправляем только текст
-                await self.bot.send_message(
+                await bot.send_message(
                     chat_id=user_tg_id,
                     text=report_text,
                     parse_mode="HTML"

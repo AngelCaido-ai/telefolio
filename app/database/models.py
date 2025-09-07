@@ -78,6 +78,7 @@ class Asset(Base):
     gift_name = Column(String, nullable=True)  # Название самого подарка
     gift_model = Column(String, nullable=True)  # Модель подарка
     gift_background = Column(String, nullable=True)  # Фон подарка
+    gift_symbol = Column(String, nullable=True)  # Символ подарка
     
     # Метаданные
     rarity = Column(String)  # Редкость

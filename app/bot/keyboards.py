@@ -11,9 +11,37 @@ from typing import List, Optional
 from app.database.models import Currency, AlertRuleType
 
 
+def get_web_app_url() -> str:
+    """Получить URL веб-приложения"""
+    # Cloudflare Tunnel для локальной разработки
+    return "https://ways-guy-buffalo-km.trycloudflare.com"
+    # Для продакшна замените на ваш домен:
+    # return "https://your-domain.com"
+
+
+def get_web_app_button() -> KeyboardButton:
+    """Кнопка для открытия веб-приложения"""
+    return KeyboardButton(
+        text="🚀 Открыть веб-приложение", 
+        web_app={"url": get_web_app_url()}
+    )
+
+
+def get_web_app_inline_button() -> InlineKeyboardButton:
+    """Inline кнопка для открытия веб-приложения"""
+    return InlineKeyboardButton(
+        text="🚀 Открыть веб-приложение", 
+        web_app={"url": get_web_app_url()}
+    )
+
+
 def get_main_menu() -> ReplyKeyboardMarkup:
     """Главное меню бота"""
     builder = ReplyKeyboardBuilder()
+    
+    # Большая кнопка для мини-приложения
+    builder.row(get_web_app_button())
+    
     builder.row(
         KeyboardButton(text="📊 Портфель"),
         KeyboardButton(text="➕ Добавить позицию")
@@ -102,6 +130,10 @@ def get_alert_rule_keyboard() -> InlineKeyboardMarkup:
 def get_alert_actions_keyboard() -> InlineKeyboardMarkup:
     """Действия с алертами"""
     builder = InlineKeyboardBuilder()
+    
+    # Кнопка веб-приложения
+    builder.row(get_web_app_inline_button())
+    
     builder.row(
         InlineKeyboardButton(text="➕ Создать алерт", callback_data="create_alert"),
         InlineKeyboardButton(text="📋 Мои алерты", callback_data="my_alerts")
@@ -163,6 +195,10 @@ def get_alert_creation_method_keyboard() -> InlineKeyboardMarkup:
 def get_portfolio_actions_keyboard() -> InlineKeyboardMarkup:
     """Действия с портфелем"""
     builder = InlineKeyboardBuilder()
+    
+    # Кнопка веб-приложения
+    builder.row(get_web_app_inline_button())
+    
     builder.row(
         InlineKeyboardButton(text="📊 Обновить", callback_data="portfolio_refresh"),
         InlineKeyboardButton(text="📋 Все позиции", callback_data="portfolio_all_positions")

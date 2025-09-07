@@ -97,6 +97,16 @@ services:
       - .:/app
     command: celery -A app.jobs.celery beat --loglevel=info
 
+  tma-frontend:
+    build: ./tma-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://web:8000
+    depends_on:
+      web:
+        condition: service_started
+
   pgadmin:
     image: dpage/pgadmin4
     ports:
