@@ -81,6 +81,13 @@ class PortfolioCalculator:
             position.buy_currency,
             target_currency
         )
+        # Фолбэк: если конвертация не удалась, используем безопасные значения,
+        # чтобы не падать при умножении и форматировании
+        if buy_price_converted is None:
+            if position.buy_currency == target_currency:
+                buy_price_converted = position.buy_price
+            else:
+                buy_price_converted = Decimal('0')
         
         # Рассчитываем общую стоимость (цена уже включает комиссию)
         total_cost = buy_price_converted * position.qty

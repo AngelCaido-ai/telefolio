@@ -14,7 +14,7 @@ import asyncio
 
 from app.database.base import get_db
 from app.database.models import User, Position, Asset, Currency
-from app.bot.keyboards import get_main_menu, get_confirmation_keyboard, get_batch_processing_keyboard, get_start_processing_keyboard, get_batch_confirmation_keyboard
+from app.bot.keyboards import get_main_menu, get_confirmation_keyboard, get_batch_processing_keyboard, get_start_processing_keyboard, get_batch_confirmation_keyboard, get_batch_input_keyboard, get_remove_from_batch_keyboard
 from app.bot.utils.sale_message_parser import SaleMessageParser
 from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
 from config import settings
@@ -93,9 +93,43 @@ router = Router()
 USER_BATCHES: Dict[str, List[dict]] = {}
 USER_START_PROMPT_SENT: Dict[str, bool] = {}
 USER_PROMPT_TASKS: Dict[str, asyncio.Task] = {}
+USER_BATCH_MESSAGE_IDS: Dict[str, List[int]] = {}
+USER_START_PROMPT_MESSAGE_ID: Dict[str, int] = {}
 
 # Ограничение одновременных БД-операций из обработчиков
 DB_SEMAPHORE = asyncio.Semaphore(settings.db_max_concurrency)
+
+def build_anchor_text(current_sale: dict, index: int, total: int, notice_text: str | None = None) -> str:
+    """Формирует текст якорного сообщения для ввода цены покупки.
+
+    Показывает: название, модель, фон, ссылку, цену продажи и текущую цену покупки.
+    Если передан notice_text — вставляет её вверху (например, про сохранение цены) и затем текст следующей позиции.
+    """
+    sale_data = (current_sale.get('sale_data') or {})
+    link = sale_data.get('telegram_link')
+    sale_price = sale_data.get('price')
+    sale_currency = sale_data.get('currency')
+    buy_price = current_sale.get('buy_price')
+
+    lines = []
+    if notice_text:
+        lines.append(notice_text)
+        lines.append("")
+    lines.append(
+        f"✍️ Введите цену покупки для позиции: {current_sale['asset_name']} ({current_sale['asset_model']}, {current_sale['asset_background']})"
+    )
+    if link:
+        lines.append(f"🔗 {link}")
+    lines.append(f"💰 Цена продажи: {sale_price} {sale_currency}")
+    lines.append(f"📝 Текущая цена покупки: {buy_price if buy_price is not None else '—'} TON")
+    return "\n".join(lines)
+
+def find_first_unfilled_index(batch_sales: list[dict]) -> int | None:
+    """Возвращает индекс первой позиции без указанной цены покупки (None)."""
+    for idx, s in enumerate(batch_sales):
+        if s.get('buy_price') in (None, "", 0):
+            return idx
+    return None
 
 def convert_sale_data_to_json_serializable(sale_data: dict) -> dict:
     """
@@ -513,21 +547,37 @@ async def handle_forwarded_message(message: Message, state: FSMContext):
                         after_data = await state.get_data()
                         logger.info(f"BATCH DEBUG: after append, items(state)={len(after_data.get('batch_sales', []))}, items(cache)={len(USER_BATCHES.get(tg_key, []))}")
 
-                        # Показываем информацию о добавленной продаже
-                        await message.answer(
-                            f"🎁 <b>Продажа #{len(batch_sales)} добавлена в пакет!</b>\n\n"
-                            f"📊 <b>Актив:</b> {asset.gift_name}\n"
-                            f"🏷️ <b>Модель:</b> {asset.gift_model}\n"
-                            f"🖼️ <b>Backdrop:</b> {asset.gift_background}\n"
-                            f"💰 <b>Цена продажи:</b> {sale_data['price']} {sale_data['currency']}\n"
-                            f"🏪 <b>Маркет:</b> {sale_data['market'].upper()}\n\n"
-                            f"📦 <b>В пакете:</b> {len(batch_sales)} продаж\n\n"
-                            f"💡 <b>Следующие шаги:</b>\n"
-                            f"• Переслать еще сообщения о продажах (если есть)\n"
-                            f"• Или нажать 'Начать обработку' для ввода данных",
+                        # Показываем информацию о добавленной продаже + ссылку для превью
+                        preview_link = (json_safe_sale_data or {}).get('telegram_link')
+                        text_lines = [
+                            f"🎁 <b>Продажа добавлена в пакет!</b>",
+                            "",
+                            f"📊 <b>Актив:</b> {asset.gift_name}",
+                            f"🏷️ <b>Модель:</b> {asset.gift_model}",
+                            f"🖼️ <b>Backdrop:</b> {asset.gift_background}",
+                            f"💰 <b>Цена продажи:</b> {sale_data['price']} {sale_data['currency']}",
+                            f"🏪 <b>Маркет:</b> {sale_data['market'].upper()}",
+                            "",
+                            f"📦 <b>В пакете:</b> {len(batch_sales)} продаж",
+                            # "",
+                            # f"💡 <b>Следующие шаги:</b>",
+                            # f"• Переслать еще сообщения о продажах (если есть)",
+                            # f"• Или нажать 'Начать обработку' для ввода данных"
+                        ]
+                        if preview_link:
+                            text_lines.append("")
+                            text_lines.append(preview_link)
+                        # Индекс добавленной позиции (1-based -> для коллбэка используем 0-based)
+                        added_index = len(batch_sales) - 1
+                        sent_info = await message.answer(
+                            "\n".join(text_lines),
                             parse_mode="HTML",
-                            reply_markup=get_batch_processing_keyboard()
+                            reply_markup=get_remove_from_batch_keyboard(added_index)
                         )
+                        # Запомним id сообщения для последующего удаления после обработки/отмены
+                        msg_list = USER_BATCH_MESSAGE_IDS.get(tg_key) or []
+                        msg_list.append(sent_info.message_id)
+                        USER_BATCH_MESSAGE_IDS[tg_key] = msg_list
 
                         # Отложенно показываем приглашение начать обработку, чтобы не вклиниваться между продажами
                         if not USER_START_PROMPT_SENT.get(tg_key, False):
@@ -544,13 +594,14 @@ async def handle_forwarded_message(message: Message, state: FSMContext):
                                         return
                                     if len(USER_BATCHES.get(tg_key, [])) == 0:
                                         return
-                                    await message.answer(
+                                    sent_prompt = await message.answer(
                                         "🚀 <b>Готовы начать ввод данных?</b>\n\n"
                                         "Нажмите 'Начать обработку' для пошагового ввода информации по каждой позиции.",
                                         parse_mode="HTML",
                                         reply_markup=get_start_processing_keyboard()
                                     )
                                     USER_START_PROMPT_SENT[tg_key] = True
+                                    USER_START_PROMPT_MESSAGE_ID[tg_key] = sent_prompt.message_id
                                     await state.update_data(start_prompt_sent=True)
                                 except asyncio.CancelledError:
                                     return
@@ -615,15 +666,54 @@ async def process_buy_price_input(message: Message, state: FSMContext):
                 cache_list[current_index]['status'] = 'processing'
                 USER_BATCHES[tg_key] = cache_list
 
-            await message.answer("✅ Цена покупки сохранена. Перехожу к следующей позиции...")
-            next_index = current_index + 1
-            # Если еще есть элементы — запросить для следующей
-            if next_index < len(batch_sales):
+            # Подтверждение и переход — в якорном сообщении
+            # Переходим к первой незаполненной позиции
+            next_index = find_first_unfilled_index(batch_sales)
+            if next_index is not None:
                 await state.update_data(current_sale_index=next_index)
                 current = batch_sales[next_index]
-                await message.answer(
-                    f"✍️ Введите цену покупки для позиции: {current['asset_name']} ({current['asset_model']}, {current['asset_background']})"
+                # Пытаемся редактировать якорное сообщение
+                anchor_chat_id = (await state.get_data()).get('anchor_chat_id')
+                anchor_message_id = (await state.get_data()).get('anchor_message_id')
+                text = build_anchor_text(
+                    current,
+                    next_index,
+                    len(batch_sales),
+                    "✅ Цена покупки сохранена. Перехожу к следующей позиции..."
                 )
+                if anchor_chat_id and anchor_message_id:
+                    try:
+                        await message.bot.edit_message_text(
+                            text=text,
+                            chat_id=anchor_chat_id,
+                            message_id=anchor_message_id,
+                            reply_markup=get_batch_input_keyboard(
+                                current_index=next_index,
+                                total=len(batch_sales),
+                                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+                            )
+                        )
+                    except Exception:
+                        # fallback: отправим новое и обновим якорь
+                        sent = await message.answer(
+                            text,
+                            reply_markup=get_batch_input_keyboard(
+                                current_index=next_index,
+                                total=len(batch_sales),
+                                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+                            )
+                        )
+                        await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
+                else:
+                    sent = await message.answer(
+                        text,
+                        reply_markup=get_batch_input_keyboard(
+                            current_index=next_index,
+                            total=len(batch_sales),
+                            has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+                        )
+                    )
+                    await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
                 # остаемся в этом же состоянии для следующего ввода
                 return
             # Иначе — все цены собраны, показать резюме и спросить подтверждение
@@ -760,8 +850,34 @@ async def on_start_batch_processing(callback: CallbackQuery, state: FSMContext):
         await callback.message.answer("📦 Пакет пуст. Перешлите сообщения о продажах.")
         await callback.answer()
         return
-    await state.update_data(current_sale_index=0)
-    await callback.message.answer("🚀 Начинаем обработку пакета. Введите цену покупки для первой позиции:")
+    first_idx = find_first_unfilled_index(batch_sales)
+    if first_idx is None:
+        first_idx = 0
+    await state.update_data(current_sale_index=first_idx)
+    current = batch_sales[first_idx]
+    text = build_anchor_text(current, first_idx, len(batch_sales))
+    try:
+        await callback.message.edit_text(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=0,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+    except Exception:
+        # если редактирование невозможно (например, старое сообщение), отправим новое
+        sent = await callback.message.answer(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=0,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+        await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
+    else:
+        await state.update_data(anchor_message_id=callback.message.message_id, anchor_chat_id=callback.message.chat.id)
     await state.set_state(SaleHandlerStates.waiting_for_buy_price)
     await callback.answer()
 
@@ -796,14 +912,69 @@ async def on_view_batch(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
+@router.callback_query(F.data.startswith("remove_sale_"))
+async def on_remove_sale(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    tg_key = str(callback.from_user.id)
+    batch_sales = USER_BATCHES.get(tg_key) or data.get('batch_sales', [])
+    if not batch_sales:
+        await callback.message.answer("📦 Пакет уже пуст.")
+        await callback.answer()
+        return
+    try:
+        idx_str = callback.data.split("remove_sale_")[-1]
+        idx = int(idx_str)
+    except Exception:
+        await callback.message.answer("❌ Некорректный индекс для удаления.")
+        await callback.answer()
+        return
+    if idx < 0 or idx >= len(batch_sales):
+        await callback.message.answer("❌ Позиция не найдена в пакете.")
+        await callback.answer()
+        return
+    # Удаляем из кэша и из FSM
+    removed = batch_sales.pop(idx)
+    USER_BATCHES[tg_key] = batch_sales
+    await state.update_data(batch_sales=batch_sales)
+    # Сдвигаем current_sale_index если нужно
+    cur_idx = data.get('current_sale_index') or 0
+    if idx <= cur_idx and cur_idx > 0:
+        await state.update_data(current_sale_index=cur_idx - 1)
+    await callback.message.edit_text("🗑️ Позиция удалена из пакета.")
+    await callback.answer()
+
+
 @router.callback_query(F.data == "cancel_batch_processing")
 async def on_cancel_batch(callback: CallbackQuery, state: FSMContext):
     tg_key = str(callback.from_user.id)
+    data = await state.get_data()
     USER_BATCHES.pop(tg_key, None)
     USER_START_PROMPT_SENT.pop(tg_key, None)
     task = USER_PROMPT_TASKS.pop(tg_key, None)
     if task and not task.done():
         task.cancel()
+    # Удаляем все сообщения "Продажа добавлена в пакет!"
+    msg_ids = USER_BATCH_MESSAGE_IDS.pop(tg_key, [])
+    for mid in msg_ids:
+        try:
+            await callback.message.bot.delete_message(callback.message.chat.id, mid)
+        except Exception:
+            pass
+    # Удаляем якорное сообщение "✍️ Введите цену покупки..."
+    try:
+        anchor_chat_id = data.get('anchor_chat_id')
+        anchor_message_id = data.get('anchor_message_id')
+        if anchor_chat_id and anchor_message_id:
+            await callback.message.bot.delete_message(anchor_chat_id, anchor_message_id)
+    except Exception:
+        pass
+    # Удаляем промпт "Готовы начать ввод данных?"
+    try:
+        start_prompt_id = USER_START_PROMPT_MESSAGE_ID.pop(tg_key, None)
+        if start_prompt_id:
+            await callback.message.bot.delete_message(callback.message.chat.id, start_prompt_id)
+    except Exception:
+        pass
     await state.update_data(batch_sales=[], current_sale_index=None, action=None, start_prompt_sent=False)
     await callback.message.answer("❌ Пакетная обработка отменена.")
     await callback.answer()
@@ -817,15 +988,127 @@ async def on_start_data_input(callback: CallbackQuery, state: FSMContext):
         await callback.message.answer("📦 Пакет пуст. Перешлите сообщения о продажах.")
         await callback.answer()
         return
-    await state.update_data(current_sale_index=0)
-    current = batch_sales[0]
-    await callback.message.answer(
-        f"✍️ Введите цену покупки для позиции: {current['asset_name']} ({current['asset_model']}, {current['asset_background']})"
-    )
+    first_idx = find_first_unfilled_index(batch_sales)
+    if first_idx is None:
+        first_idx = 0
+    await state.update_data(current_sale_index=first_idx)
+    current = batch_sales[first_idx]
+    text = build_anchor_text(current, first_idx, len(batch_sales))
+    try:
+        await callback.message.edit_text(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=0,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+    except Exception:
+        sent = await callback.message.answer(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=0,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+        await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
+    else:
+        await state.update_data(anchor_message_id=callback.message.message_id, anchor_chat_id=callback.message.chat.id)
     await state.set_state(SaleHandlerStates.waiting_for_buy_price)
     await callback.answer()
 
 
+@router.callback_query(F.data == "batch_prev_item")
+async def on_batch_prev_item(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    batch_sales = data.get('batch_sales', [])
+    if not batch_sales:
+        await callback.answer()
+        return
+    idx = max(0, (data.get('current_sale_index') or 0) - 1)
+    await state.update_data(current_sale_index=idx)
+    current = batch_sales[idx]
+    text = build_anchor_text(current, idx, len(batch_sales))
+    try:
+        await callback.message.edit_text(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=idx,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+    except Exception:
+        sent = await callback.message.answer(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=idx,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+        await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
+    else:
+        await state.update_data(anchor_message_id=callback.message.message_id, anchor_chat_id=callback.message.chat.id)
+    await callback.answer()
+
+
+@router.callback_query(F.data == "batch_next_item")
+async def on_batch_next_item(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    batch_sales = data.get('batch_sales', [])
+    if not batch_sales:
+        await callback.answer()
+        return
+    idx = min(len(batch_sales) - 1, (data.get('current_sale_index') or 0) + 1)
+    await state.update_data(current_sale_index=idx)
+    current = batch_sales[idx]
+    text = build_anchor_text(current, idx, len(batch_sales))
+    try:
+        await callback.message.edit_text(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=idx,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+    except Exception:
+        sent = await callback.message.answer(
+            text,
+            reply_markup=get_batch_input_keyboard(
+                current_index=idx,
+                total=len(batch_sales),
+                has_link=bool((current.get('sale_data') or {}).get('telegram_link'))
+            )
+        )
+        await state.update_data(anchor_message_id=sent.message_id, anchor_chat_id=sent.chat.id)
+    else:
+        await state.update_data(anchor_message_id=callback.message.message_id, anchor_chat_id=callback.message.chat.id)
+    await callback.answer()
+
+
+# Кнопка превью удалена, логика больше не нужна
+
+
+@router.callback_query(F.data == "batch_pos_info")
+async def on_batch_pos_info(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    batch_sales = data.get('batch_sales', [])
+    idx = data.get('current_sale_index') or 0
+    if 0 <= idx < len(batch_sales):
+        s = batch_sales[idx]
+        sd = s.get('sale_data', {})
+        await callback.message.answer(
+            f"📌 Текущая позиция:\n"
+            f"🎁 {s['asset_name']}\n"
+            f"🏷️ {s['asset_model']}\n"
+            f"🖼️ {s['asset_background']}\n"
+            f"💰 Продажа: {sd.get('price')} {sd.get('currency')}\n"
+            f"📝 Покупка: {s.get('buy_price') if s.get('buy_price') is not None else '—'}"
+        )
+    await callback.answer()
 @router.callback_query(F.data == "confirm_all_sales")
 async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
     from decimal import Decimal
@@ -952,6 +1235,20 @@ async def on_confirm_all_sales(callback: CallbackQuery, state: FSMContext):
             # Очистка после успешного коммита
             USER_BATCHES.pop(tg_key, None)
             USER_START_PROMPT_SENT.pop(tg_key, None)
+            # Удаляем сообщения "Продажа добавлена в пакет!"
+            msg_ids = USER_BATCH_MESSAGE_IDS.pop(tg_key, [])
+            for mid in msg_ids:
+                try:
+                    await callback.message.bot.delete_message(callback.message.chat.id, mid)
+                except Exception:
+                    pass
+            # Удаляем промпт "Готовы начать ввод данных?"
+            start_prompt_id = USER_START_PROMPT_MESSAGE_ID.pop(tg_key, None)
+            if start_prompt_id:
+                try:
+                    await callback.message.bot.delete_message(callback.message.chat.id, start_prompt_id)
+                except Exception:
+                    pass
             await state.update_data(batch_sales=[], current_sale_index=None, action=None, start_prompt_sent=False)
             await state.clear()
 
