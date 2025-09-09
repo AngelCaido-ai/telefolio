@@ -83,6 +83,27 @@ def get_currency_keyboard(selected: Optional[Currency] = None, prefix: str = "cu
     return builder.as_markup()
 
 
+def get_batch_input_keyboard(current_index: int, total: int, has_link: bool) -> InlineKeyboardMarkup:
+    """Клавиатура навигации по пакету при вводе цены покупки (единое сообщение)"""
+    builder = InlineKeyboardBuilder()
+
+    nav_buttons = []
+    if current_index > 0:
+        nav_buttons.append(InlineKeyboardButton(text="⬅️ Назад", callback_data="batch_prev_item"))
+    nav_buttons.append(InlineKeyboardButton(text=f"{current_index + 1}/{total}", callback_data="batch_pos_info"))
+    if current_index < total - 1:
+        nav_buttons.append(InlineKeyboardButton(text="➡️ Далее", callback_data="batch_next_item"))
+    if nav_buttons:
+        builder.row(*nav_buttons)
+
+    builder.row(
+        InlineKeyboardButton(text="📋 Просмотреть пакет", callback_data="view_batch"),
+        InlineKeyboardButton(text="❌ Отменить", callback_data="cancel_batch_processing")
+    )
+
+    return builder.as_markup()
+
+
 def get_price_currency_keyboard(user_base_currency: Currency, prefix: str = "price_currency") -> InlineKeyboardMarkup:
     """Клавиатура выбора валюты для цены с выделением базовой валюты пользователя"""
     builder = InlineKeyboardBuilder()
@@ -196,9 +217,6 @@ def get_portfolio_actions_keyboard() -> InlineKeyboardMarkup:
     """Действия с портфелем"""
     builder = InlineKeyboardBuilder()
     
-    # Кнопка веб-приложения
-    builder.row(get_web_app_inline_button())
-    
     builder.row(
         InlineKeyboardButton(text="📊 Обновить", callback_data="portfolio_refresh"),
         InlineKeyboardButton(text="📋 Все позиции", callback_data="portfolio_all_positions")
@@ -207,9 +225,7 @@ def get_portfolio_actions_keyboard() -> InlineKeyboardMarkup:
         InlineKeyboardButton(text="🔒 Закрытые позиции", callback_data="portfolio_closed_positions"),
         InlineKeyboardButton(text="💎 Прибыль", callback_data="portfolio_profit")
     )
-    builder.row(
-        InlineKeyboardButton(text="💰 По валютам", callback_data="portfolio_by_currency")
-    )
+  
     builder.row(
         InlineKeyboardButton(text="📈 Топ роста", callback_data="portfolio_top_gainers"),
         InlineKeyboardButton(text="📉 Топ падения", callback_data="portfolio_top_losers")
@@ -441,6 +457,18 @@ def get_start_processing_keyboard() -> InlineKeyboardMarkup:
     builder.row(
         InlineKeyboardButton(text="🚀 Начать ввод данных", callback_data="start_data_input"),
         InlineKeyboardButton(text="📋 Просмотреть пакет", callback_data="view_batch")
+    )
+    builder.row(
+        InlineKeyboardButton(text="❌ Отменить заполнение", callback_data="cancel_batch_processing")
+    )
+    return builder.as_markup()
+
+
+def get_remove_from_batch_keyboard(index: int) -> InlineKeyboardMarkup:
+    """Клавиатура для сообщения о добавлении продажи: удалить конкретную позицию из пакета"""
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        InlineKeyboardButton(text="🗑️ Удалить из пакета", callback_data=f"remove_sale_{index}")
     )
     return builder.as_markup()
 
