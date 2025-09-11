@@ -4,7 +4,7 @@ Pydantic схемы для API
 from pydantic import BaseModel, Field
 from decimal import Decimal
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from enum import Enum
 
 from app.database.models import Currency, AssetType, AssetDomain, AlertRuleType
@@ -31,7 +31,67 @@ class AlertRuleTypeEnum(str, Enum):
     PRICE_LT = "PRICE_LT"
     PRICE_GT_PCT = "PRICE_GT_PCT"
     PRICE_LT_PCT = "PRICE_LT_PCT"
-    CHANGE_PCT_24H = "CHANGE_PCT_24H"
+
+
+# Sale Batch schemas
+class SaleBatchItemCreate(BaseModel):
+    asset_id: int
+    sale_data: Dict[str, Any]
+
+
+class SaleBatchCreate(BaseModel):
+    user_id: int
+    items: List[SaleBatchItemCreate]
+
+
+class SaleBatchItemUpdate(BaseModel):
+    buy_price: Optional[Decimal] = None
+    quantity: Optional[Decimal] = None
+    commission: Optional[Decimal] = None
+    purchase_date: Optional[datetime] = None
+    note: Optional[str] = None
+
+
+class SaleBatchItemResponse(BaseModel):
+    id: int
+    batch_id: int
+    asset_id: int
+    sale_data: Dict[str, Any]
+    buy_price: Optional[Decimal]
+    quantity: Optional[Decimal]
+    commission: Optional[Decimal]
+    purchase_date: Optional[datetime]
+    note: Optional[str]
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
+class SaleBatchResponse(BaseModel):
+    id: int
+    user_id: int
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    completed_at: Optional[datetime]
+    items: List[SaleBatchItemResponse] = []
+    
+    class Config:
+        from_attributes = True
+
+
+class SaleBatchSummary(BaseModel):
+    batch_id: int
+    total_items: int
+    filled_items: int
+    pending_items: int
+    total_potential_pnl: float
+    status: str
+    created_at: datetime
+    updated_at: datetime
 
 
 # Схемы пользователя

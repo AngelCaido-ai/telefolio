@@ -3,7 +3,7 @@
 """
 from sqlalchemy import (
     Column, Integer, String, DateTime, Boolean, 
-    ForeignKey, Text, Enum as SQLEnum, Index
+    ForeignKey, Text, Enum as SQLEnum, Index, JSON
 )
 from sqlalchemy.types import Numeric
 from sqlalchemy.orm import relationship
@@ -64,6 +64,7 @@ class User(Base):
     # Связи
     positions = relationship("Position", back_populates="user", cascade="all, delete-orphan")
     alerts = relationship("Alert", back_populates="user", cascade="all, delete-orphan")
+    sale_batches = relationship("SaleBatch", back_populates="user", cascade="all, delete-orphan")
 
 
 class Asset(Base):
@@ -297,4 +298,58 @@ class ExportLog(Base):
     # Индексы
     __table_args__ = (
         Index('idx_export_user_created', 'user_id', 'created_at'),
+    )
+
+class SaleBatch(Base):
+    """Пакет продаж для обработки"""
+    __tablename__ = "sale_batches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    status = Column(String, nullable=False, default="pending")  # pending, processing, completed, cancelled
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    completed_at = Column(DateTime, nullable=True)
+
+    # Связи
+    user = relationship("User", back_populates="sale_batches")
+    items = relationship("SaleBatchItem", back_populates="batch", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        Index('idx_sale_batches_user_status', 'user_id', 'status'),
+        Index('idx_sale_batches_created', 'created_at'),
+    )
+
+
+class SaleBatchItem(Base):
+    """Элемент пакета продаж"""
+    __tablename__ = "sale_batch_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(Integer, ForeignKey("sale_batches.id"), nullable=False)
+    asset_id = Column(Integer, ForeignKey("assets.id"), nullable=False)
+    
+    # Данные продажи (JSON)
+    sale_data = Column(JSON, nullable=False)  # market, price, currency, gift_name, etc.
+    
+    # Данные для заполнения
+    buy_price = Column(Numeric(20, 8), nullable=True)
+    quantity = Column(Numeric(20, 8), nullable=True, default=1)
+    commission = Column(Numeric(20, 8), nullable=True)
+    purchase_date = Column(DateTime, nullable=True)
+    note = Column(Text, nullable=True)
+    
+    # Статус обработки
+    status = Column(String, nullable=False, default="pending")  # pending, processing, completed
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+
+    # Связи
+    batch = relationship("SaleBatch", back_populates="items")
+    asset = relationship("Asset")
+
+    __table_args__ = (
+        Index('idx_sale_batch_items_batch_status', 'batch_id', 'status'),
+        Index('idx_sale_batch_items_asset', 'asset_id'),
     )

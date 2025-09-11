@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 import logging
 
 from config import settings
-from app.api.endpoints import portfolio, portals, alerts, tma, gifts
+from app.api.endpoints import portfolio, portals, alerts, tma, gifts, sale_batches
 from app.database.base import engine, Base
 
 # Настройка логирования
@@ -64,6 +64,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(portfolio.router, prefix="/api/v1")
 app.include_router(portals.router, prefix="/api/v1")
 app.include_router(alerts.router, prefix="/api/v1/alerts", tags=["alerts"])
+app.include_router(sale_batches.router, prefix="/api/v1")  # Sale batches endpoints
 app.include_router(tma.router)  # TMA endpoints без префикса
 app.include_router(gifts.router)  # Gifts endpoints
 

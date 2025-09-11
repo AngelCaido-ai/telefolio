@@ -13,7 +13,7 @@ from typing import Dict, List
 import asyncio
 
 from app.database.base import get_db
-from app.database.models import User, Position, Asset, Currency
+from app.database.models import User, Position, Asset, Currency, SaleBatch, SaleBatchItem
 from app.bot.keyboards import get_main_menu, get_confirmation_keyboard, get_batch_processing_keyboard, get_start_processing_keyboard, get_batch_confirmation_keyboard, get_batch_input_keyboard, get_remove_from_batch_keyboard
 from app.bot.utils.sale_message_parser import SaleMessageParser
 from app.bot.utils.telegram_link_parser import parse_telegram_link, is_telegram_nft_link
@@ -130,6 +130,59 @@ def find_first_unfilled_index(batch_sales: list[dict]) -> int | None:
         if s.get('buy_price') in (None, "", 0):
             return idx
     return None
+
+
+async def get_or_create_batch(db: Session, user_id: int) -> SaleBatch:
+    """Получает активный пакет пользователя или создает новый"""
+    batch = db.query(SaleBatch).filter(
+        SaleBatch.user_id == user_id,
+        SaleBatch.status == "pending"
+    ).first()
+    
+    if not batch:
+        batch = SaleBatch(user_id=user_id, status="pending")
+        db.add(batch)
+        db.flush()
+    
+    return batch
+
+
+async def add_sale_to_batch(db: Session, batch: SaleBatch, asset: Asset, sale_data: dict) -> SaleBatchItem:
+    """Добавляет продажу в пакет"""
+    # Проверяем дубликаты по telegram_link
+    if sale_data.get('telegram_link'):
+        existing = db.query(SaleBatchItem).filter(
+            SaleBatchItem.batch_id == batch.id,
+            SaleBatchItem.sale_data['telegram_link'].astext == sale_data['telegram_link']
+        ).first()
+        if existing:
+            return existing
+    
+    item = SaleBatchItem(
+        batch_id=batch.id,
+        asset_id=asset.id,
+        sale_data=sale_data,
+        status="pending"
+    )
+    db.add(item)
+    db.flush()
+    return item
+
+
+async def get_batch_items_for_processing(db: Session, batch_id: int) -> List[SaleBatchItem]:
+    """Получает элементы пакета для обработки"""
+    return db.query(SaleBatchItem).filter(
+        SaleBatchItem.batch_id == batch_id,
+        SaleBatchItem.status == "pending"
+    ).order_by(SaleBatchItem.created_at).all()
+
+
+async def find_first_unfilled_item(db: Session, batch_id: int) -> SaleBatchItem | None:
+    """Находит первый элемент пакета без указанной цены покупки"""
+    return db.query(SaleBatchItem).filter(
+        SaleBatchItem.batch_id == batch_id,
+        SaleBatchItem.buy_price.is_(None)
+    ).order_by(SaleBatchItem.created_at).first()
 
 def convert_sale_data_to_json_serializable(sale_data: dict) -> dict:
     """
